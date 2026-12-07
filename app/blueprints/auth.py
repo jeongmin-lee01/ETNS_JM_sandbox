@@ -8,13 +8,29 @@ bp = Blueprint("auth", __name__)
 
 LOCAL_ADDRS = {"127.0.0.1", "::1", "localhost"}
 
+# 공개 데모에서 막는 기능 (POST만 차단, 화면 조회는 가능): 설정 변경, 계정 변경, 데이터 초기화
+PUBLIC_DEMO_BLOCKED = {
+    "auth.change_password",
+    "admin.users", "admin.reset",
+    "admin.org", "admin.positions", "admin.authorities", "admin.forms", "admin.form_edit",
+    "admin.accounts", "admin.rules", "admin.scenario_edit",
+}
+
+
+def public_demo():
+    """DEMO_LOGIN=public: 누구나 빠른 로그인 버튼을 쓸 수 있는 공개 시연 모드."""
+    return current_app.config.get("DEMO_LOGIN") == "public"
+
 
 def demo_login_enabled():
     """데모 빠른 로그인 사용 가능 여부.
 
-    DEMO_LOGIN=1/0 으로 강제할 수 있고, 미설정이면 디버그 모드(run.py)에서만 켠다.
-    켜져 있어도 이 PC(localhost)에서 접속한 요청만 허용한다.
+    - DEMO_LOGIN=public : 어디서 접속하든 켬 (공개 시연용, 설정·계정 변경은 차단)
+    - DEMO_LOGIN=1 / 0  : 켬 / 끔 (localhost 접속만 허용)
+    - 미설정            : 디버그 모드(run.py)에서만 켬 (localhost 접속만 허용)
     """
+    if public_demo():
+        return True
     flag = current_app.config.get("DEMO_LOGIN")
     enabled = flag == "1" if flag in ("0", "1") else current_app.debug
     return enabled and request.remote_addr in LOCAL_ADDRS

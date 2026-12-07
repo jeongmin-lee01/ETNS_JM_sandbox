@@ -18,6 +18,7 @@
   <a href="{{ url_for('main.home') }}" class="brand text-white text-decoration-none">
     <i class="bi bi-diagram-3-fill"></i> 샌드박스 그룹웨어 <small class="opacity-75 ms-1 d-none d-sm-inline">전자결재 실습</small>
   </a>
+  {% if public_demo %}<span class="badge rounded-pill ms-2 d-none d-md-inline" style="background:var(--gw-primary)" title="설정·계정 변경은 막혀 있습니다">공개 데모</span>{% endif %}
   <div class="ms-auto d-flex align-items-center gap-3">
     <div class="dropdown">
       <button class="btn btn-link text-white position-relative p-0" data-bs-toggle="dropdown" id="notiBtn" aria-label="알림">

@@ -11,3 +11,6 @@ uploads/*
 
 # Supabase CLI 연결 정보
 supabase/.temp/
+
+.vercel
+.env*

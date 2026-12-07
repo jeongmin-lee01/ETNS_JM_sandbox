@@ -7,3 +7,5 @@ instance
 uploads
 tests
 .vercel
+.env.*
+supabase

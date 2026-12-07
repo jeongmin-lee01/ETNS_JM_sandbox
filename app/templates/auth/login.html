@@ -33,7 +33,9 @@
           </form>
         {% endfor %}
         </div>
-        <div class="text-muted mt-2" style="font-size:11px">개발 모드에서 이 PC로 접속할 때만 표시됩니다.</div>
+        <div class="text-muted mt-2" style="font-size:11px">
+          {% if public_demo %}공개 시연용 계정입니다. 문서 작성과 결재는 자유롭게 체험할 수 있고, 설정·계정 변경은 막혀 있습니다.
+          {% else %}개발 모드에서 이 PC로 접속할 때만 표시됩니다.{% endif %}</div>
       </div>
       {% else %}
       <p class="text-muted small mt-3 mb-0 text-center">계정은 교육 담당자(관리자)에게 문의하세요.</p>

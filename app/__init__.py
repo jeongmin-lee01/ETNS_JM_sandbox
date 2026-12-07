@@ -48,11 +48,21 @@ def create_app(config_class=Config):
     def inject_globals():
         from flask_login import current_user
         from .services.box_service import sidebar_counts
-        from .blueprints.auth import demo_login_enabled, demo_users
+        from .blueprints.auth import demo_login_enabled, demo_users, public_demo
         if current_user.is_authenticated:
-            return {"sidebar": sidebar_counts(current_user),
+            return {"sidebar": sidebar_counts(current_user), "public_demo": public_demo(),
                     "demo_switch": demo_users() if demo_login_enabled() else []}
-        return {"sidebar": {}, "demo_switch": []}
+        return {"sidebar": {}, "demo_switch": [], "public_demo": public_demo()}
+
+    @app.before_request
+    def public_demo_guard():
+        """공개 데모에서는 설정·계정 변경 요청을 막고 같은 화면으로 돌려보낸다."""
+        from flask import flash, redirect, request
+        from .blueprints.auth import PUBLIC_DEMO_BLOCKED, public_demo
+        if request.method == "POST" and request.endpoint in PUBLIC_DEMO_BLOCKED and public_demo():
+            flash("공개 데모에서는 설정·계정 변경과 데이터 초기화를 할 수 없습니다. "
+                  "문서 작성과 결재는 자유롭게 체험하세요.", "warning")
+            return redirect(request.path)
 
     @app.errorhandler(403)
     def forbidden(_e):
