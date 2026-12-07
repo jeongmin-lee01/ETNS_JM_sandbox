@@ -20,6 +20,26 @@ def _sqlite_pragmas(dbapi_conn, _record):
     cur.close()
 
 
+def enable_row_level_security():
+    """Postgres(Supabase): 앱 테이블의 RLS를 켠다.
+
+    Supabase는 public 스키마 테이블을 웹 API(anon 키)로 공개하는데, RLS를 켜고
+    허용 정책을 두지 않으면 그 경로가 막힌다. 앱은 테이블 소유자(postgres)로
+    직접 접속하므로 RLS의 영향을 받지 않는다. 이미 켜진 테이블은 건드리지 않는다.
+    """
+    if db.engine.dialect.name != "postgresql":
+        return []
+    from sqlalchemy import text
+    names = [t.name for t in db.metadata.sorted_tables]
+    with db.engine.begin() as conn:
+        off = conn.execute(text(
+            "select tablename from pg_tables where schemaname = 'public' "
+            "and not rowsecurity and tablename = any(:names)"), {"names": names}).scalars().all()
+        for name in off:
+            conn.execute(text(f'alter table public."{name}" enable row level security'))
+    return off
+
+
 def create_app(config_class=Config):
     app = Flask(__name__, instance_relative_config=True,
                 instance_path=str(TMP_DIR / "instance") if ON_VERCEL else None)
@@ -86,6 +106,9 @@ def create_app(config_class=Config):
         if reset:
             db.drop_all()
         db.create_all()
+        rls = enable_row_level_security()
+        if rls:
+            click.echo(f"RLS 활성화: {len(rls)}개 테이블")
         seed_all()
         if not no_demo and seed_demo():
             click.echo(f"더미 데이터 입력: {describe()}")
@@ -93,6 +116,7 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
+        enable_row_level_security()
         from .models import User
         if not app.config.get("TESTING") and User.query.count() == 0:
             from seeds.demo_data import seed_demo
