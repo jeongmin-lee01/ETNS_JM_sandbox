@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}로그인{% endblock %}
 {% block public %}
-<div class="min-vh-100 d-flex align-items-center justify-content-center" style="background:linear-gradient(135deg,#333132 0%,#4a4647 55%,#ff6d2d 160%)">
+<div class="min-vh-100 d-flex align-items-center justify-content-center login-wrap">
   <div class="card shadow" style="width:380px">
     <div class="card-body p-4">
-      <h1 class="h4 fw-bold text-center mb-1"><i class="bi bi-diagram-3-fill text-primary"></i> 샌드박스 그룹웨어</h1>
+      <h1 class="text-center mb-2"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="etners" height="34"></h1>
       <p class="text-center text-muted small mb-4">전자결재 업무 실습 프로그램</p>
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for cat, msg in messages %}<div class="alert alert-{{ cat }} py-2 small">{{ msg }}</div>{% endfor %}

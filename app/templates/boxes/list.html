@@ -3,7 +3,15 @@
 {% block title %}{{ box_title }}{% endblock %}
 {% block content %}
 <div class="page-title">{{ box_title }} <small class="text-muted fs-6">총 {{ page.total }}건</small></div>
-<form class="card card-body mb-3 py-2" method="get">
+{% if box != 'all' %}
+<nav class="gw-tabs">
+  {% for key, label, cnt in [('pending', '결재 대기', sidebar.pending), ('progress', '진행', None), ('drafted', '기안', None),
+                             ('completed', '완료', None), ('rejected', '반려', sidebar.rejected), ('reference', '참조', sidebar.reference), ('temp', '임시보관', sidebar.temp)] %}
+  <a href="{{ url_for('boxes.box', box=key) }}" class="{% if box == key %}active{% endif %}">{{ label }}{% if cnt %}<span class="cnt">{{ cnt }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+<form class="card card-body search-bar mb-3 py-2" method="get">
   <div class="row g-2 align-items-end">
     <div class="col-6 col-md-2"><label class="form-label small mb-0">시작일</label><input type="date" name="date_from" value="{{ args.get('date_from', '') }}" class="form-control form-control-sm"></div>
     <div class="col-6 col-md-2"><label class="form-label small mb-0">종료일</label><input type="date" name="date_to" value="{{ args.get('date_to', '') }}" class="form-control form-control-sm"></div>
