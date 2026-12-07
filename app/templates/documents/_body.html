@@ -1,0 +1,58 @@
+{# 문서 본문(결재란 + 기본정보 + 양식 필드) — 상세/인쇄 공용 #}
+{% macro sign_box(doc) %}
+<div class="sign-box">
+  <div class="sign-col">
+    <div class="sign-head">기안</div>
+    <div class="sign-body">{% if doc.status != 'DRAFT' %}<div class="stamp">{{ doc.drafter.name[-2:] }}</div>{% endif %}</div>
+    <div class="sign-foot">{{ doc.drafter.name }}<br><span class="text-muted">{{ doc.submitted_at|dt('%m/%d') }}</span></div>
+  </div>
+  {% for l in doc.sequential_lines %}
+  <div class="sign-col">
+    <div class="sign-head">{{ l.type_label }} · {{ l.approver.duty.name if l.approver.duty.level > 1 else l.approver.position.name }}</div>
+    <div class="sign-body">
+      {% if l.status == 'APPROVED' %}<div class="stamp">{{ '동의' if l.line_type == 'AGREEMENT' else '승인' }}</div>
+      {% elif l.status == 'REJECTED' %}<div class="stamp reject">반려</div>
+      {% elif l.status == 'SKIPPED' %}<div class="stamp skip">전결</div>
+      {% elif l.status == 'PENDING' %}<span class="badge text-bg-primary">결재중</span>
+      {% else %}<span class="text-muted small">대기</span>{% endif %}
+    </div>
+    <div class="sign-foot">{{ l.approver.name }}<br><span class="text-muted">{{ l.acted_at|dt('%m/%d') }}</span></div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro body(doc, accounts) %}
+<table class="table table-bordered table-doc mb-3">
+  <tr><th>문서번호</th><td>{{ doc.doc_no or '(상신 시 부여)' }}</td><th>양식</th><td>{{ doc.form_template.name }}</td></tr>
+  <tr><th>기안자</th><td>{{ doc.drafter.full_label }}</td><th>기안일</th><td>{{ doc.submitted_at|dt or '-' }}</td></tr>
+  <tr><th>금액</th><td>{{ doc.total_amount|won }}원</td><th>상태</th><td><span class="badge text-bg-{{ doc.status|status_badge }}">{{ doc.status_label }}</span>
+    {% if doc.version > 1 %}<span class="badge text-bg-info">v{{ doc.version }}</span>{% endif %}</td></tr>
+  {% if doc.reference_lines %}
+  <tr><th>참조</th><td colspan="3">{% for l in doc.reference_lines %}{{ l.approver.label }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+  {% endif %}
+  <tr><th>제목</th><td colspan="3" class="fw-semibold">{{ doc.title }}</td></tr>
+</table>
+{% set data = doc.data %}
+{% for f in doc.form_template.schema.fields %}
+  {% set v = data.get(f.name) %}
+  {% if f.type == 'table' %}
+    <div class="fw-semibold mb-1">{{ f.label }}</div>
+    <div class="table-responsive"><table class="table table-sm table-bordered mb-3">
+      <thead class="table-light"><tr>{% for c in f.columns %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in v or [] %}<tr>{% for c in f.columns %}
+        {% set cv = row.get(c.name) %}
+        <td class="{{ 'text-end' if c.type == 'number' }}">{% if c.type == 'number' %}{{ cv|won }}{% elif c.type == 'account' %}{{ accounts.get(cv, cv) }}{% else %}{{ cv or '' }}{% endif %}</td>
+      {% endfor %}</tr>{% else %}<tr><td colspan="{{ f.columns|length }}" class="text-muted">내역 없음</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <table class="table table-bordered table-doc mb-0" style="margin-top:-1px"><tr><th>{{ f.label }}</th><td>
+      {% if f.type == 'number' %}{{ v|won }}{% if v is not none %}원{% endif %}
+      {% elif f.type == 'ref_document' %}{% if doc.ref_document %}<a href="{{ url_for('documents.detail', doc_id=doc.ref_document.id) }}">[{{ doc.ref_document.doc_no }}] {{ doc.ref_document.title }}</a> ({{ doc.ref_document.total_amount|won }}원){% else %}-{% endif %}
+      {% else %}<pre class="pre-wrap">{{ v or '-' }}</pre>{% endif %}
+    </td></tr></table>
+  {% endif %}
+{% endfor %}
+{% endmacro %}

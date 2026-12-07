@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}{{ form_template.name }} 작성{% endblock %}
+
+{% macro input_for(field, value) %}
+  {% set fid = 'f-' ~ field.name %}
+  {% if field.type == 'textarea' %}
+    <textarea class="form-control" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}"
+      rows="{{ field.rows or 3 }}" placeholder="{{ field.placeholder or '' }}">{{ value or '' }}</textarea>
+  {% elif field.type == 'number' %}
+    <input type="number" step="1" class="form-control text-end" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}" value="{{ value if value is not none else '' }}">
+  {% elif field.type == 'date' %}
+    <input type="date" class="form-control" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}" value="{{ value or '' }}">
+  {% elif field.type == 'select' %}
+    <select class="form-select" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}">
+      <option value="">-- 선택 --</option>
+      {% for o in field.options %}<option value="{{ o }}" {% if value == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select>
+  {% elif field.type == 'ref_document' %}
+    <select class="form-select" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}">
+      <option value="">-- 연결 안 함 --</option>
+      {% for d in ref_options.get(field.name, []) %}
+        <option value="{{ d.id }}" {% if value == d.id %}selected{% endif %}>[{{ d.doc_no }}] {{ d.title }} ({{ d.total_amount|won }}원)</option>
+      {% endfor %}
+    </select>
+    {% if not ref_options.get(field.name) %}<div class="form-text">연결할 수 있는 결재완료 문서가 없습니다.</div>{% endif %}
+  {% else %}
+    <input type="text" class="form-control" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}" value="{{ value or '' }}" placeholder="{{ field.placeholder or '' }}">
+  {% endif %}
+{% endmacro %}
+
+{% macro cell(field, col, value) %}
+  {% set nm = field.name ~ '__' ~ col.name %}
+  {% if col.type == 'number' %}
+    <input type="number" step="1" class="form-control form-control-sm text-end calc" name="{{ nm }}" data-col="{{ col.name }}" value="{{ value if value is not none else '' }}">
+  {% elif col.type == 'account' %}
+    <select class="form-select form-select-sm" name="{{ nm }}" data-col="{{ col.name }}">
+      <option value="">-- 계정 --</option>
+      {% for a in accounts %}<option value="{{ a.code }}" {% if value == a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+    </select>
+  {% elif col.type == 'select' %}
+    <select class="form-select form-select-sm calc" name="{{ nm }}" data-col="{{ col.name }}">
+      <option value="">-</option>
+      {% for o in col.options %}<option value="{{ o }}" {% if value == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select>
+  {% else %}
+    <input type="text" class="form-control form-control-sm" name="{{ nm }}" data-col="{{ col.name }}" value="{{ value or '' }}">
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="page-title mb-0">{{ form_template.name }} {{ '수정' if doc else '작성' }}
+    {% if doc and doc.version > 1 %}<span class="badge text-bg-info">재상신 v{{ doc.version }}</span>{% endif %}
+  </div>
+  {% if doc and doc.parent_document %}<a href="{{ url_for('documents.detail', doc_id=doc.parent_document.id) }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-left"></i> 반려된 원문서 보기</a>{% endif %}
+</div>
+
+{% if attempt %}
+<div class="alert alert-warning">
+  <div class="d-flex justify-content-between"><strong><i class="bi bi-journal-check"></i> 실습 시나리오: {{ attempt.scenario.title }}</strong>
+    <a class="small" data-bs-toggle="collapse" href="#scnDesc">설명 접기/펼치기</a></div>
+  <div class="collapse show mt-2" id="scnDesc"><pre class="pre-wrap small">{{ attempt.scenario.description }}</pre></div>
+</div>
+{% endif %}
+
+{% if doc and doc.parent_document %}
+  {% set rej = doc.parent_document.histories|selectattr('action', 'in', ['REJECT', 'DISAGREE'])|list %}
+  {% if rej %}<div class="alert alert-danger"><strong>반려 사유</strong> ({{ rej[-1].actor.label }})<pre class="pre-wrap mt-1 mb-0">{{ rej[-1].comment }}</pre></div>{% endif %}
+{% endif %}
+
+<div id="issueBox" class="alert d-none"><ul class="issue-list mb-0 ps-3"></ul></div>
+
+<form method="post" action="{{ url_for('documents.save') }}" enctype="multipart/form-data" id="docForm" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="form_code" value="{{ form_template.code }}">
+  <input type="hidden" name="doc_id" value="{{ doc.id if doc else '' }}">
+  <input type="hidden" name="attempt_id" value="{{ attempt.id if attempt else '' }}">
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">문서 내용</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">제목 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="title" id="f-title" data-field="title" value="{{ title }}" maxlength="200">
+          </div>
+          {% for field in schema.fields %}
+            <div class="mb-3" data-wrap="{{ field.name }}">
+              <label class="form-label fw-semibold" for="f-{{ field.name }}">{{ field.label }}{% if field.required %} <span class="text-danger">*</span>{% endif %}</label>
+              {% if field.type == 'table' %}
+                {% set rows = data.get(field.name) or [{}] %}
+                <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-1 dyn-table" data-table="{{ field.name }}" data-field="{{ field.name }}">
+                  <thead class="table-light"><tr>
+                    {% for col in field.columns %}<th>{{ col.label }}{% if col.required %} <span class="text-danger">*</span>{% endif %}</th>{% endfor %}
+                    <th style="width:40px"></th></tr></thead>
+                  <tbody>
+                  {% for row in rows %}
+                    <tr>{% for col in field.columns %}<td>{{ cell(field, col, row.get(col.name)) }}</td>{% endfor %}
+                      <td><button type="button" class="btn btn-sm btn-link text-danger del-row" title="행 삭제"><i class="bi bi-x-lg"></i></button></td></tr>
+                  {% endfor %}
+                  </tbody>
+                </table></div>
+                <template id="tpl-{{ field.name }}"><tr>{% for col in field.columns %}<td>{{ cell(field, col, none) }}</td>{% endfor %}
+                  <td><button type="button" class="btn btn-sm btn-link text-danger del-row"><i class="bi bi-x-lg"></i></button></td></tr></template>
+                <div class="d-flex justify-content-between align-items-center">
+                  <button type="button" class="btn btn-sm btn-outline-secondary add-row" data-table="{{ field.name }}"><i class="bi bi-plus"></i> 행 추가</button>
+                  <span class="small text-muted" id="sum-{{ field.name }}"></span>
+                </div>
+              {% else %}
+                {{ input_for(field, data.get(field.name)) }}
+              {% endif %}
+              {% if field.help %}<div class="form-text">{{ field.help }}</div>{% endif %}
+              <div class="invalid-feedback d-block small" data-msg="{{ field.name }}"></div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-3" data-field="approval_line" id="lineCard">
+        <div class="card-header d-flex justify-content-between align-items-center">결재선
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-primary" id="btnRecommend" title="금액과 권한 매트릭스로 결재선 자동 구성"><i class="bi bi-magic"></i> 추천</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#orgModal"><i class="bi bi-person-plus"></i> 추가</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="line-row bg-light"><span class="step" style="background:#198754">기</span>
+            <div class="flex-grow-1 small"><strong>{{ current_user.employee.name }}</strong> {{ current_user.employee.position.name }}<br><span class="text-muted">{{ current_user.employee.department.name }} · 기안</span></div></div>
+          <div id="lineList"></div>
+          <div class="small text-muted" id="authorityHint"></div>
+          <div class="invalid-feedback d-block small" data-msg="approval_line"></div>
+        </div>
+      </div>
+
+      <div class="card mb-3" data-field="attachments">
+        <div class="card-header">첨부파일 {% if form_template.requires_attachment %}<span class="badge text-bg-warning">필수</span>{% endif %}</div>
+        <div class="card-body">
+          {% if doc %}{% for a in doc.attachments %}
+            <div class="form-check small">
+              <input class="form-check-input remove-att" type="checkbox" name="remove_attachment" value="{{ a.id }}" id="ra{{ a.id }}">
+              <label class="form-check-label" for="ra{{ a.id }}"><a href="{{ url_for('documents.download', att_id=a.id) }}">{{ a.original_name }}</a> <span class="text-muted">({{ (a.size / 1024)|round(1) }}KB) · 체크 시 삭제</span></label>
+            </div>
+          {% endfor %}{% endif %}
+          <input type="file" class="form-control form-control-sm mt-2" name="attachments" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.xlsx">
+          <div class="form-text">pdf, jpg, png, xlsx · 최대 10MB</div>
+          <div class="invalid-feedback d-block small" data-msg="attachments"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body d-grid gap-2">
+          <button type="button" class="btn btn-outline-info" id="btnValidate"><i class="bi bi-check2-square"></i> 작성 내용 검증</button>
+          <button type="submit" name="action" value="save" class="btn btn-outline-secondary"><i class="bi bi-save"></i> 임시저장</button>
+          {% set has_warn = issues|selectattr('level', 'equalto', 'WARNING')|list %}
+          {% set has_err = issues|selectattr('level', 'equalto', 'ERROR')|list %}
+          {% if has_warn and not has_err %}
+            <input type="hidden" name="acknowledge" value="1" id="ackInput" disabled>
+            <button type="submit" name="action" value="submit" class="btn btn-warning" onclick="document.getElementById('ackInput').disabled=false"><i class="bi bi-exclamation-triangle"></i> 경고 확인 후 상신</button>
+          {% else %}
+            <button type="submit" name="action" value="submit" class="btn btn-primary"><i class="bi bi-send"></i> 상신</button>
+          {% endif %}
+          {% if doc %}
+            <button type="submit" form="deleteForm" class="btn btn-link text-danger btn-sm" onclick="return confirm('임시저장 문서를 삭제할까요?')">문서 삭제</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% if doc %}<form id="deleteForm" method="post" action="{{ url_for('documents.delete', doc_id=doc.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>{% endif %}
+
+<!-- 조직도에서 결재자 선택 -->
+<div class="modal fade" id="orgModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">결재자 추가</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="btn-group w-100 mb-2" role="group">
+        <input type="radio" class="btn-check" name="addType" id="at1" value="APPROVAL" checked><label class="btn btn-outline-primary btn-sm" for="at1">결재</label>
+        <input type="radio" class="btn-check" name="addType" id="at2" value="AGREEMENT"><label class="btn btn-outline-primary btn-sm" for="at2">합의</label>
+        <input type="radio" class="btn-check" name="addType" id="at3" value="REFERENCE"><label class="btn btn-outline-primary btn-sm" for="at3">참조</label>
+      </div>
+      <input type="search" class="form-control form-control-sm mb-2" id="orgSearch" placeholder="이름 검색">
+      <div class="org-tree small" id="orgTree">불러오는 중...</div>
+    </div>
+  </div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.DOC = {
+    formCode: {{ form_template.code|tojson }},
+    amountSpec: {{ schema.amount|tojson }},
+    lines: {{ lines|tojson }},
+    issues: {{ issues|tojson }},
+    existingAttachments: {{ (doc.attachments|length) if doc else 0 }},
+    drafterId: {{ current_user.employee.id }},
+  };
+</script>
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+{% endblock %}

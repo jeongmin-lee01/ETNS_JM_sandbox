@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}직급 · 직책{% endblock %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% block content %}
+<div class="page-title">직급 · 직책 관리</div>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-header">직급 <small class="text-muted">(순위가 클수록 상위 · 결재선 순서 검증에 사용)</small></div>
+    <table class="table table-sm mb-0 align-middle"><thead class="table-light"><tr><th>직급명</th><th style="width:100px">순위</th><th style="width:80px"></th></tr></thead><tbody>
+    {% for p in positions %}<tr>
+      <td><input form="pf{{ p.id }}" name="name" value="{{ p.name }}" class="form-control form-control-sm"></td>
+      <td><input form="pf{{ p.id }}" name="rank" value="{{ p.rank }}" type="number" class="form-control form-control-sm"></td>
+      <td><form method="post" id="pf{{ p.id }}">{{ csrf() }}<input type="hidden" name="op" value="position"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn btn-sm btn-primary">저장</button></form></td></tr>{% endfor %}
+    <tr class="table-success">
+      <td><input form="pfnew" name="name" class="form-control form-control-sm" placeholder="새 직급" required></td>
+      <td><input form="pfnew" name="rank" type="number" class="form-control form-control-sm" required></td>
+      <td><form method="post" id="pfnew">{{ csrf() }}<input type="hidden" name="op" value="position"><button class="btn btn-sm btn-success">추가</button></form></td></tr>
+    </tbody></table></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header">직책 <small class="text-muted">(레벨이 결재 권한 매트릭스의 기준)</small></div>
+    <table class="table table-sm mb-0 align-middle"><thead class="table-light"><tr><th>직책명</th><th style="width:100px">레벨</th><th style="width:80px"></th></tr></thead><tbody>
+    {% for d in duties %}<tr>
+      <td><input form="df{{ d.id }}" name="name" value="{{ d.name }}" class="form-control form-control-sm"></td>
+      <td><input form="df{{ d.id }}" name="level" value="{{ d.level }}" type="number" class="form-control form-control-sm"></td>
+      <td><form method="post" id="df{{ d.id }}">{{ csrf() }}<input type="hidden" name="op" value="duty"><input type="hidden" name="id" value="{{ d.id }}"><button class="btn btn-sm btn-primary">저장</button></form></td></tr>{% endfor %}
+    <tr class="table-success">
+      <td><input form="dfnew" name="name" class="form-control form-control-sm" placeholder="새 직책" required></td>
+      <td><input form="dfnew" name="level" type="number" class="form-control form-control-sm" required></td>
+      <td><form method="post" id="dfnew">{{ csrf() }}<input type="hidden" name="op" value="duty"><button class="btn btn-sm btn-success">추가</button></form></td></tr>
+    </tbody></table></div></div>
+</div>
+{% endblock %}

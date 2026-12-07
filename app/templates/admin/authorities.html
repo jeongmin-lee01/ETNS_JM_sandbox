@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}결재 권한{% endblock %}
+{% block content %}
+<div class="page-title">결재 권한 매트릭스 <small class="text-muted fs-6">문서유형 × 금액구간 → 최종 결재 직책 / 합의 부서</small></div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead class="table-light"><tr><th>문서 양식</th><th class="text-end">금액 (이상)</th><th class="text-end">금액 (미만)</th><th>최종 결재 직책</th><th>합의 부서</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td>{{ r.form_template.name }}</td><td class="text-end">{{ r.min_amount|won }}</td><td class="text-end">{{ r.max_amount|won if r.max_amount is not none else '상한 없음' }}</td>
+      <td><span class="badge text-bg-primary">{{ r.final_duty.name }}</span> 전결</td>
+      <td>{{ r.agreement_department.name if r.agreement_department else '-' }}</td>
+      <td><form method="post" onsubmit="return confirm('삭제할까요?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+  {% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-header">권한 구간 추가</div><div class="card-body">
+  <form method="post" class="row g-2 align-items-end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="op" value="add">
+    <div class="col-md-2"><label class="form-label small mb-0">양식</label><select name="form_template_id" class="form-select form-select-sm">{% for f in forms %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">금액 이상</label><input name="min_amount" type="number" class="form-control form-control-sm" value="0"></div>
+    <div class="col-md-2"><label class="form-label small mb-0">금액 미만 (빈칸=무제한)</label><input name="max_amount" type="number" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small mb-0">최종 결재 직책</label><select name="final_duty_id" class="form-select form-select-sm">{% for d in duties %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">합의 부서</label><select name="agreement_department_id" class="form-select form-select-sm"><option value="">없음</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-success w-100">추가</button></div>
+  </form>
+  <p class="small text-muted mt-2 mb-0">금액 구간이 겹치지 않도록 설정하세요. 문서 금액이 어느 구간에도 속하지 않으면 마지막 구간이 적용됩니다.</p>
+</div></div>
+{% endblock %}

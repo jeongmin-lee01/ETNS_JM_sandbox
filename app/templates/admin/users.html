@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}계정 관리{% endblock %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% block content %}
+<div class="page-title">계정 관리</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>아이디</th><th>구분</th><th>연결 사원</th><th>상태</th><th style="width:260px">비밀번호 변경</th><th></th></tr></thead>
+    <tbody>{% for u in users %}<tr>
+      <td>{{ u.username }}</td>
+      <td>{% if u.is_admin %}<span class="badge text-bg-warning">관리자</span>{% else %}<span class="badge text-bg-primary">교육자</span>{% endif %}</td>
+      <td class="small">{{ u.employee.full_label if u.employee else '-' }}</td>
+      <td>{{ '활성' if u.is_active else '비활성' }}</td>
+      <td><form method="post" class="d-flex gap-1">{{ csrf() }}<input type="hidden" name="op" value="reset_pw"><input type="hidden" name="id" value="{{ u.id }}">
+        <input type="text" name="password" class="form-control form-control-sm" placeholder="새 비밀번호" required minlength="4" autocomplete="off"><button class="btn btn-sm btn-outline-primary text-nowrap">변경</button></form></td>
+      <td><form method="post">{{ csrf() }}<input type="hidden" name="op" value="toggle"><input type="hidden" name="id" value="{{ u.id }}"><button class="btn btn-sm btn-outline-secondary text-nowrap">{{ '비활성화' if u.is_active else '활성화' }}</button></form></td>
+    </tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">계정 생성</div><div class="card-body">
+      <form method="post">{{ csrf() }}<input type="hidden" name="op" value="create">
+        <div class="mb-2"><input name="username" class="form-control form-control-sm" placeholder="아이디" required></div>
+        <div class="mb-2"><input name="password" class="form-control form-control-sm" placeholder="초기 비밀번호 (4자 이상)" required autocomplete="off"></div>
+        <div class="mb-2"><select name="role" class="form-select form-select-sm"><option value="TRAINEE">교육자</option><option value="ADMIN">관리자</option></select></div>
+        <div class="small text-muted mb-1">기존 가상 사원에 연결</div>
+        <div class="mb-2"><select name="employee_id" class="form-select form-select-sm"><option value="">-- 새 사원 생성 --</option>
+          {% for e in free_emps %}<option value="{{ e.id }}">{{ e.full_label }}</option>{% endfor %}</select></div>
+        <div class="small text-muted mb-1">또는 새 사원(사원/팀원)으로 생성</div>
+        <div class="mb-2 d-flex gap-1"><input name="name" class="form-control form-control-sm" placeholder="이름">
+          <select name="department_id" class="form-select form-select-sm"><option value="">부서</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+        <button class="btn btn-sm btn-success w-100">생성</button>
+      </form></div></div>
+    <div class="card"><div class="card-header">CSV 일괄 생성 (교육자)</div><div class="card-body">
+      <form method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="op" value="csv">
+        <input type="file" name="csv_file" accept=".csv" class="form-control form-control-sm mb-2" required>
+        <button class="btn btn-sm btn-primary w-100">업로드</button></form>
+      <div class="small text-muted mt-2">UTF-8 CSV, 헤더: <code>username,password,name,dept_code</code><br>예: <code>trainee10,pass1234,홍길동,SAL1</code></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,354 @@
+"""초기 데이터: 가상 회사 '샌드박스(주)' 조직도, 직급, 양식, 권한, 시나리오, 검증 규칙.
+
+기본 계정 (교육용 테스트 계정 — 운영 환경에서는 반드시 변경)
+  관리자 : admin / admin1234
+  교육자 : trainee1 ~ trainee3 / test1234
+"""
+import json
+
+from app.extensions import db
+from app.models import (
+    AccountCode, ApprovalAuthority, Company, Department, Duty, Employee,
+    FormTemplate, Position, Scenario, User, ValidationRule,
+)
+
+DEFAULT_ADMIN = ("admin", "admin1234")
+DEFAULT_TRAINEE_PASSWORD = "test1234"
+
+POSITIONS = ["사원", "주임", "대리", "과장", "차장", "부장", "이사", "상무", "전무", "대표이사"]
+DUTIES = [("팀원", 1), ("팀장", 2), ("본부장", 3), ("대표", 4)]
+
+# (본부명, 코드, 본부장 직급, [(팀명, 코드)])
+ORG = [
+    ("경영지원본부", "MGT", "상무", [("인사팀", "HR"), ("재무팀", "FIN"), ("총무팀", "GA")]),
+    ("영업본부", "SAL", "전무", [("영업1팀", "SAL1"), ("영업2팀", "SAL2")]),
+    ("기술본부", "TEC", "이사", [("개발팀", "DEV"), ("기획팀", "PLN")]),
+]
+
+# 팀 구성: 팀장(부장/차장) + 과장 + 대리 + 주임 + 사원
+TEAM_POSITIONS = ["부장", "과장", "대리", "주임", "사원"]
+
+NAMES = [
+    "강도윤", "윤서연", "최민준", "정하은", "조현우", "장지아", "임건우", "오수빈",
+    "한예준", "신다인", "서지호", "권유나", "황시우", "안채원", "송도현", "류지민",
+    "전하준", "홍서윤", "고은우", "문소율", "양태윤", "손아린", "배준서", "백나윤",
+    "허지안", "남궁민", "노하람", "심재원", "유가은", "구민서", "곽도경", "성예린",
+    "차윤호", "주하린", "우승현", "민서진", "나현서", "진태오", "엄지율", "탁세아",
+]
+
+# 교육자/관리자 계정에 매핑될 사원: (팀 코드, 이름, 직급)
+ACCOUNT_EMPLOYEES = {
+    "trainee1": ("SAL1", "김신입", "사원"),
+    "trainee2": ("DEV", "이주니", "사원"),
+    "trainee3": ("GA", "박새내", "사원"),
+    "admin": ("HR", "한관리", "과장"),
+}
+
+ACCOUNT_CODES = [
+    ("103", "보통예금", "예금,이체,계좌"),
+    ("135", "부가세대급금", "부가세,매입세액"),
+    ("212", "비품", "노트북,모니터,PC,컴퓨터,의자,책상,비품,프린터"),
+    ("251", "외상매입금", "외상,매입대금"),
+    ("811", "복리후생비", "회식,식대,간식,경조,야근,생일,워크숍"),
+    ("812", "여비교통비", "택시,KTX,SRT,교통,출장,숙박,항공,주유,버스,호텔"),
+    ("813", "접대비", "거래처,접대,선물,고객"),
+    ("814", "회의비", "회의,다과,미팅"),
+    ("815", "소모품비", "소모품,사무용품,토너,문구,복사용지"),
+    ("816", "도서인쇄비", "도서,인쇄,명함,책"),
+    ("817", "지급수수료", "수수료,송금"),
+    ("821", "교육훈련비", "교육,세미나,강의,연수"),
+]
+
+FORMS = [
+    {
+        "code": "PROPOSAL", "name": "품의서", "type_code": "PRO",
+        "description": "업무 집행 전 승인을 받기 위한 문서 (구매, 계약, 행사 등)",
+        "requires_attachment": False,
+        "schema": {
+            "amount": {"field": "amount"},
+            "fields": [
+                {"name": "purpose", "label": "품의 목적", "type": "textarea", "required": True, "rows": 2},
+                {"name": "body", "label": "품의 내용", "type": "textarea", "required": True, "rows": 6,
+                 "placeholder": "배경, 세부 내역, 기대 효과 등을 작성하세요."},
+                {"name": "amount", "label": "예상 금액(원)", "type": "number", "required": True},
+                {"name": "exec_date", "label": "시행 예정일", "type": "date", "required": True, "future_ok": True},
+            ],
+        },
+    },
+    {
+        "code": "EXPENSE", "name": "지출결의서", "type_code": "EXP",
+        "description": "비용 지출에 대한 승인을 받기 위한 문서 (증빙 첨부 필수)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "total"},
+            "fields": [
+                {"name": "expense_date", "label": "지출일", "type": "date", "required": True},
+                {"name": "payment_method", "label": "결제수단", "type": "select", "required": True,
+                 "options": ["법인카드", "계좌이체", "현금"]},
+                {"name": "evidence_type", "label": "증빙 유형", "type": "select", "required": True,
+                 "options": ["세금계산서", "카드영수증", "현금영수증", "간이영수증", "증빙없음"]},
+                {"name": "ref_document", "label": "관련 품의서", "type": "ref_document", "ref_form": "PROPOSAL"},
+                {"name": "items", "label": "지출 내역", "type": "table", "required": True,
+                 "columns": [
+                     {"name": "description", "label": "적요", "type": "text", "required": True},
+                     {"name": "account", "label": "계정과목", "type": "account", "required": True},
+                     {"name": "supply", "label": "공급가액", "type": "number", "required": True},
+                     {"name": "vat", "label": "부가세", "type": "number"},
+                     {"name": "vendor", "label": "거래처", "type": "text"},
+                 ]},
+                {"name": "total", "label": "총 지출금액(원)", "type": "number", "required": True,
+                 "help": "지출 내역의 공급가액+부가세 합계와 일치해야 합니다."},
+                {"name": "note", "label": "비고 (참석자·목적 등)", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
+    {
+        "code": "VOUCHER", "name": "일반전표", "type_code": "VOU",
+        "description": "회계 거래를 차변/대변으로 기록하는 문서",
+        "requires_attachment": False,
+        "schema": {
+            "amount": {"table": "lines", "column": "amount", "where": {"side": "차변"}},
+            "fields": [
+                {"name": "voucher_date", "label": "전표일자", "type": "date", "required": True},
+                {"name": "summary", "label": "전표 적요", "type": "text", "required": True},
+                {"name": "ref_document", "label": "관련 지출결의서", "type": "ref_document", "ref_form": "EXPENSE"},
+                {"name": "lines", "label": "분개 내역", "type": "table", "required": True,
+                 "columns": [
+                     {"name": "side", "label": "차/대", "type": "select", "required": True, "options": ["차변", "대변"]},
+                     {"name": "account", "label": "계정과목", "type": "account", "required": True},
+                     {"name": "amount", "label": "금액", "type": "number", "required": True},
+                     {"name": "memo", "label": "적요", "type": "text"},
+                 ]},
+            ],
+        },
+    },
+]
+
+# (양식, 최소, 최대(미만), 최종결재 직책, 합의부서코드)
+AUTHORITIES = [
+    ("EXPENSE", 0, 1_000_000, "팀장", None),
+    ("EXPENSE", 1_000_000, 10_000_000, "본부장", None),
+    ("EXPENSE", 10_000_000, None, "대표", "FIN"),
+    ("PROPOSAL", 0, 5_000_000, "팀장", None),
+    ("PROPOSAL", 5_000_000, 30_000_000, "본부장", "FIN"),
+    ("PROPOSAL", 30_000_000, None, "대표", "FIN"),
+    ("VOUCHER", 0, 5_000_000, "팀장", "FIN"),
+    ("VOUCHER", 5_000_000, 50_000_000, "본부장", "FIN"),
+    ("VOUCHER", 50_000_000, None, "대표", "FIN"),
+]
+
+VALIDATION_RULES = [
+    ("VAL-01", "필수 항목 누락", "ERROR", "필수 항목을 입력하세요."),
+    ("VAL-02", "지출 합계 불일치", "ERROR", "지출 내역 합계와 총 지출금액이 일치하지 않습니다."),
+    ("VAL-03", "차대 불일치", "ERROR", "차변 합계와 대변 합계가 일치하지 않습니다."),
+    ("VAL-04", "결재 권한 미달", "ERROR", "금액에 맞는 최종 결재권자가 결재선에 없습니다."),
+    ("VAL-05", "결재선 순서 오류", "ERROR", "결재선은 하위 직급에서 상위 직급 순으로 지정해야 합니다."),
+    ("VAL-06", "본인 결재 지정", "ERROR", "기안자 본인을 결재자로 지정할 수 없습니다."),
+    ("VAL-07", "증빙 부적정", "WARNING", "3만원 초과 지출은 적격증빙(세금계산서·카드영수증·현금영수증)이 필요합니다."),
+    ("VAL-08", "계정과목 불일치 의심", "WARNING", "적요 내용과 계정과목이 맞지 않는 것 같습니다."),
+    ("VAL-09", "날짜 범위 이상", "WARNING", "날짜가 미래이거나 90일 이상 지난 날짜입니다."),
+    ("VAL-10", "품의 금액 초과", "WARNING", "연결된 품의서 금액을 초과했습니다."),
+    ("VAL-11", "부가세 계산 오류", "WARNING", "부가세는 공급가액의 10%여야 합니다."),
+    ("VAL-12", "첨부파일 누락", "ERROR", "증빙 첨부파일이 필요한 문서입니다."),
+    ("VAL-13", "합의 부서 누락", "ERROR", "해당 금액은 지정 부서의 합의가 필요합니다."),
+]
+
+SCENARIOS = [
+    {
+        "title": "영업1팀 회식비 정산", "difficulty": "초급", "form": "EXPENSE",
+        "description": (
+            "12월 4일(금) 영업1팀 분기 마감 회식을 진행했습니다.\n"
+            "- 장소: 한우마을 강남점\n- 결제: 법인카드, 총 350,000원 (공급가액 318,182원 / 부가세 31,818원)\n"
+            "- 카드 영수증을 받아 두었습니다.\n\n"
+            "회식비 지출결의서를 작성하여 상신하세요. 카드영수증 이미지를 첨부해야 합니다."
+        ),
+        "learning_points": "복리후생비 계정, 카드영수증 증빙, 100만원 미만 팀장 전결",
+        "criteria": {
+            "title_keywords": ["회식"], "total_amount": 350000,
+            "account_names": ["복리후생비"],
+            "field_equals": {"payment_method": "법인카드", "evidence_type": "카드영수증"},
+            "attachment_required": True, "final_duty": "팀장",
+        },
+    },
+    {
+        "title": "거래처 접대 식사비", "difficulty": "초급", "form": "EXPENSE",
+        "description": (
+            "신규 거래처 (주)한빛유통 구매팀장과 계약 논의를 위한 저녁 식사를 했습니다.\n"
+            "- 참석자: 당사 2명(본인, 팀장), 거래처 2명\n- 법인카드 결제 520,000원 (공급가액 472,727원 / 부가세 47,273원)\n\n"
+            "접대비 지출결의서를 작성하세요. 비고란에 참석자와 접대 목적을 반드시 기재해야 합니다."
+        ),
+        "learning_points": "접대비 계정, 참석자·목적 기재, 금액 구간별 결재선",
+        "criteria": {
+            "total_amount": 520000, "account_names": ["접대비"],
+            "field_equals": {"evidence_type": "카드영수증"},
+            "fields_nonempty": ["note"], "attachment_required": True, "final_duty": "팀장",
+        },
+    },
+    {
+        "title": "신규 입사자 노트북 구매 품의", "difficulty": "중급", "form": "PROPOSAL",
+        "description": (
+            "다음 달 신규 입사자 5명이 합류합니다. 업무용 노트북 5대 구매 품의를 올려야 합니다.\n"
+            "- 견적: 대당 1,500,000원 x 5대 = 7,500,000원 (VAT 포함)\n- 시행 예정일: 2026-12-20\n\n"
+            "500만원 이상 품의는 본부장 결재와 재무팀 합의가 필요합니다. 견적서를 첨부하세요."
+        ),
+        "learning_points": "견적서 첨부, 본부장 결재, 재무팀 합의",
+        "criteria": {
+            "title_keywords": ["노트북"], "total_amount": 7500000,
+            "attachment_required": True, "final_duty": "본부장", "agreement_department": "재무팀",
+        },
+    },
+    {
+        "title": "노트북 구매대금 지출결의 (품의 연결)", "difficulty": "중급", "form": "EXPENSE",
+        "description": (
+            "시나리오 3의 노트북 구매 품의가 승인되어 납품을 받았습니다.\n"
+            "- 공급사: (주)테크원, 세금계산서 수취\n- 공급가액 6,818,182원 / 부가세 681,818원 / 합계 7,500,000원\n"
+            "- 계좌이체로 지급 예정\n\n"
+            "승인된 품의서를 '관련 품의서'로 연결하여 지출결의서를 작성하세요."
+        ),
+        "learning_points": "품의서 연결, 세금계산서 증빙, 비품 계정, 100만원 이상 본부장 결재",
+        "criteria": {
+            "total_amount": 7500000, "account_names": ["비품"],
+            "field_equals": {"payment_method": "계좌이체", "evidence_type": "세금계산서"},
+            "ref_document_required": True, "attachment_required": True, "final_duty": "본부장",
+        },
+    },
+    {
+        "title": "부산 출장비 정산", "difficulty": "초급", "form": "EXPENSE",
+        "description": (
+            "부산 고객사 방문 출장(1박 2일) 경비를 정산합니다. 모두 법인카드로 결제했습니다.\n"
+            "- KTX 왕복: 119,600원\n- 숙박(1박): 180,000원\n- 택시: 25,400원\n"
+            "(부가세는 별도 구분하지 않고 공급가액에 전액 기재)\n\n"
+            "항목별로 지출 내역을 나누어 입력하세요."
+        ),
+        "learning_points": "여비교통비 계정, 항목별 분리 입력, 증빙 첨부",
+        "criteria": {
+            "total_amount": 325000, "account_names": ["여비교통비"],
+            "field_equals": {"evidence_type": "카드영수증"},
+            "min_items": 3, "attachment_required": True, "final_duty": "팀장",
+        },
+    },
+    {
+        "title": "반려 대응: 사무용품 구매", "difficulty": "중급", "form": "EXPENSE",
+        "description": (
+            "급하게 사무용품(복사용지, 토너)을 현금 48,000원에 구매하고 간이영수증을 받았습니다.\n\n"
+            "1) 먼저 증빙 유형을 '간이영수증'으로 하여 상신해 보세요.\n"
+            "2) 결재자가 반려하면 반려 사유를 확인하세요.\n"
+            "3) 판매처에서 현금영수증을 재발급받았다고 가정하고, 증빙을 수정하여 재상신하세요."
+        ),
+        "learning_points": "적격증빙 기준(3만원 초과), 반려 사유 확인, 재상신",
+        "criteria": {
+            "total_amount": 48000, "account_names": ["소모품비"],
+            "field_equals": {"evidence_type": ["현금영수증", "카드영수증"]},
+            "min_version": 2, "attachment_required": True,
+        },
+    },
+    {
+        "title": "노트북 구매대금 지급 전표", "difficulty": "고급", "form": "VOUCHER",
+        "description": (
+            "노트북 구매대금 7,500,000원을 보통예금에서 이체했습니다. 일반전표를 작성하세요.\n"
+            "- 차변: 비품 6,818,182원 / 부가세대급금 681,818원\n- 대변: 보통예금 7,500,000원\n\n"
+            "차변과 대변 합계가 일치해야 하며, 전표는 재무팀 합의가 필요합니다."
+        ),
+        "learning_points": "복식부기, 차대 일치, 재무팀 합의",
+        "criteria": {
+            "total_amount": 7500000, "account_names": ["비품", "부가세대급금", "보통예금"],
+            "debit_credit_balanced": True, "final_duty": "본부장", "agreement_department": "재무팀",
+        },
+    },
+]
+
+
+def seed_all():
+    if Company.query.first():
+        return
+
+    company = Company(name="샌드박스(주)")
+    db.session.add(company)
+
+    positions = {}
+    for i, name in enumerate(POSITIONS, start=1):
+        positions[name] = Position(name=name, rank=i)
+        db.session.add(positions[name])
+    duties = {}
+    for name, level in DUTIES:
+        duties[name] = Duty(name=name, level=level)
+        db.session.add(duties[name])
+    db.session.flush()
+
+    names = iter(NAMES)
+    ceo_dept = Department(company_id=company.id, name="대표이사실", code="CEO", sort_order=0)
+    db.session.add(ceo_dept)
+    db.session.flush()
+    db.session.add(Employee(name=next(names), department=ceo_dept, position=positions["대표이사"],
+                            duty=duties["대표"], bot_rule=json.dumps({"mode": "strict"})))
+
+    departments = {"CEO": ceo_dept}
+    account_targets = {code: (key, name, pos) for key, (code, name, pos) in ACCOUNT_EMPLOYEES.items()}
+    account_employees = {}
+
+    for hq_order, (hq_name, hq_code, hq_pos, teams) in enumerate(ORG, start=1):
+        hq = Department(company_id=company.id, parent=ceo_dept, name=hq_name, code=hq_code, sort_order=hq_order)
+        db.session.add(hq)
+        departments[hq_code] = hq
+        db.session.add(Employee(name=next(names), department=hq, position=positions[hq_pos],
+                                duty=duties["본부장"], bot_rule=json.dumps({"mode": "strict"})))
+        for t_order, (team_name, team_code) in enumerate(teams, start=1):
+            team = Department(company_id=company.id, parent=hq, name=team_name, code=team_code, sort_order=t_order)
+            db.session.add(team)
+            departments[team_code] = team
+            for idx, pos in enumerate(TEAM_POSITIONS):
+                is_leader = idx == 0
+                db.session.add(Employee(
+                    name=next(names), department=team,
+                    position=positions["부장" if is_leader else pos],
+                    duty=duties["팀장" if is_leader else "팀원"],
+                    bot_rule=json.dumps({"mode": "strict" if is_leader else "lenient"}),
+                ))
+            if team_code in account_targets:
+                key, emp_name, pos = account_targets[team_code]
+                emp = Employee(name=emp_name, department=team, position=positions[pos],
+                               duty=duties["팀원"], bot_rule=json.dumps({"mode": "lenient"}))
+                db.session.add(emp)
+                account_employees[key] = emp
+    db.session.flush()
+
+    # 계정
+    admin_user = User(username=DEFAULT_ADMIN[0], role=User.ROLE_ADMIN, employee=account_employees["admin"])
+    admin_user.set_password(DEFAULT_ADMIN[1])
+    db.session.add(admin_user)
+    for key in ("trainee1", "trainee2", "trainee3"):
+        u = User(username=key, role=User.ROLE_TRAINEE, employee=account_employees[key])
+        u.set_password(DEFAULT_TRAINEE_PASSWORD)
+        db.session.add(u)
+
+    for code, name, kw in ACCOUNT_CODES:
+        db.session.add(AccountCode(code=code, name=name, keywords=kw))
+
+    forms = {}
+    for f in FORMS:
+        forms[f["code"]] = FormTemplate(
+            code=f["code"], name=f["name"], type_code=f["type_code"], description=f["description"],
+            requires_attachment=f["requires_attachment"],
+            form_schema=json.dumps(f["schema"], ensure_ascii=False),
+        )
+        db.session.add(forms[f["code"]])
+    db.session.flush()
+
+    for form_code, mn, mx, duty_name, agr in AUTHORITIES:
+        db.session.add(ApprovalAuthority(
+            form_template_id=forms[form_code].id, min_amount=mn, max_amount=mx,
+            final_duty_id=duties[duty_name].id,
+            agreement_department_id=departments[agr].id if agr else None,
+        ))
+
+    for code, name, level, msg in VALIDATION_RULES:
+        db.session.add(ValidationRule(code=code, name=name, level=level, message=msg))
+
+    for order, s in enumerate(SCENARIOS, start=1):
+        db.session.add(Scenario(
+            title=s["title"], difficulty=s["difficulty"], description=s["description"],
+            form_template_id=forms[s["form"]].id, learning_points=s["learning_points"],
+            answer_criteria=json.dumps(s["criteria"], ensure_ascii=False), sort_order=order,
+        ))
+
+    db.session.commit()

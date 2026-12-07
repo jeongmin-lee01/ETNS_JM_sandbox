@@ -1,0 +1,31 @@
+{# 문서 목록 테이블 공용 매크로 #}
+{% macro doc_table(docs, unread=None, show_drafter=True, empty="문서가 없습니다.") %}
+<div class="table-responsive">
+<table class="table table-hover doc-list mb-0 bg-white">
+  <thead class="table-light"><tr class="text-nowrap">
+    <th style="width:150px">문서번호</th><th style="width:90px">양식</th><th style="min-width:180px">제목</th>
+    {% if show_drafter %}<th style="width:150px">기안자</th>{% endif %}
+    <th style="width:110px" class="text-end">금액</th><th style="width:90px">상태</th><th style="width:110px">일시</th>
+  </tr></thead>
+  <tbody>
+  {% for d in docs %}
+    <tr class="{% if unread and d.id in unread %}unread{% endif %}">
+      <td class="small text-muted">{{ d.doc_no or '-' }}</td>
+      <td><span class="badge text-bg-light border">{{ d.form_template.name }}</span></td>
+      <td><a href="{{ url_for('documents.edit', doc_id=d.id) if d.status == 'DRAFT' else url_for('documents.detail', doc_id=d.id) }}" class="text-decoration-none">
+        {{ d.title or '(제목 없음)' }}</a>
+        {% if d.version and d.version > 1 %}<span class="badge text-bg-info ms-1">재상신 v{{ d.version }}</span>{% endif %}
+        {% if d.scenario_attempt_id %}<span class="badge text-bg-warning ms-1">실습</span>{% endif %}
+      </td>
+      {% if show_drafter %}<td class="small">{{ d.drafter.name }} <span class="text-muted">{{ d.drafter.department.name }}</span></td>{% endif %}
+      <td class="text-end">{{ d.total_amount|won }}</td>
+      <td><span class="badge text-bg-{{ d.status|status_badge }}">{{ d.status_label }}</span></td>
+      <td class="small text-muted">{{ (d.submitted_at or d.updated_at)|dt('%m-%d %H:%M') }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="text-center text-muted py-4">{{ empty }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}

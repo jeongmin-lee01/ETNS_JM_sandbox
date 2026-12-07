@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}결재 이력 · 통계{% endblock %}
+{% block content %}
+<div class="page-title">결재 이력 · 통계</div>
+<div class="card mb-3"><div class="card-header">사용자별 통계</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>사용자</th><th>구분</th><th class="text-end">상신 문서</th><th class="text-end">반려 횟수</th><th class="text-end">반려율</th><th class="text-end">결재 처리</th><th class="text-end">평균 처리시간</th></tr></thead>
+    <tbody>{% for s in stats %}
+      <tr><td><a href="{{ url_for('admin.histories', user_id=s.user.id) }}">{{ s.user.display_name }}</a> <span class="text-muted small">{{ s.user.username }}</span></td>
+        <td>{{ '관리자' if s.user.is_admin else '교육자' }}</td>
+        <td class="text-end">{{ s.submitted }}</td><td class="text-end">{{ s.rejected }}</td><td class="text-end">{{ s.reject_rate }}%</td>
+        <td class="text-end">{{ s.approved_count }}</td><td class="text-end">{{ s.avg_hours ~ '시간' if s.avg_hours is not none else '-' }}</td></tr>
+    {% endfor %}</tbody></table></div></div>
+
+<form class="card card-body mb-3 py-2" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label small mb-0">사용자</label>
+      <select name="user_id" class="form-select form-select-sm"><option value="">전체</option>
+      {% for u in users %}<option value="{{ u.id }}" {% if sel_user and sel_user.id == u.id %}selected{% endif %}>{{ u.display_name }} ({{ u.username }})</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">처리 유형</label>
+      <select name="action" class="form-select form-select-sm"><option value="">전체</option>
+      {% for k, v in actions.items() %}<option value="{{ k }}" {% if args.get('action') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small mb-0">시작일</label><input type="date" name="date_from" value="{{ args.get('date_from', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small mb-0">종료일</label><input type="date" name="date_to" value="{{ args.get('date_to', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-md-3 text-end"><a href="{{ url_for('admin.histories') }}" class="btn btn-sm btn-light">초기화</a> <button class="btn btn-sm btn-primary">조회</button></div>
+  </div>
+</form>
+<div class="card mb-3"><div class="card-header">결재 이력 {% if sel_user %}- {{ sel_user.display_name }}{% endif %} <small class="text-muted">({{ page.total }}건)</small></div>
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>일시</th><th>문서</th><th>기안자</th><th>처리</th><th>처리자</th><th>의견</th></tr></thead>
+    <tbody>{% for h in page.items %}
+      <tr><td class="small text-nowrap">{{ h.created_at|dt }}</td>
+        <td><a href="{{ url_for('documents.detail', doc_id=h.document.id) }}">{{ h.document.title }}</a> <span class="text-muted small">{{ h.document.doc_no }}</span></td>
+        <td class="small">{{ h.document.drafter.name }}</td>
+        <td><span class="badge text-bg-{{ {'REJECT':'danger','DISAGREE':'danger','SUBMIT':'primary','RESUBMIT':'info','WITHDRAW':'warning'}.get(h.action, 'success') }}">{{ h.action_label }}</span></td>
+        <td class="small">{{ h.actor.label }}{% if h.is_bot %} <span class="badge text-bg-light border">봇</span>{% endif %}</td>
+        <td class="small text-truncate" style="max-width:280px" title="{{ h.comment or '' }}">{{ h.comment or '' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted py-3">이력이 없습니다.</td></tr>{% endfor %}</tbody></table></div>
+  {% if page.pages > 1 %}<div class="card-footer"><ul class="pagination pagination-sm mb-0 justify-content-center">
+    {% set base = args.to_dict() %}
+    {% for p in page.iter_pages() %}{% if p %}{% set _ = base.update({'page': p}) %}<li class="page-item {% if p == page.page %}active{% endif %}"><a class="page-link" href="{{ url_for('admin.histories', **base) }}">{{ p }}</a></li>{% endif %}{% endfor %}
+  </ul></div>{% endif %}
+</div>
+<div class="card"><div class="card-header">관리 작업 감사 로그 (최근 30건)</div>
+  <ul class="list-group list-group-flush small">{% for a in audits %}
+    <li class="list-group-item d-flex justify-content-between"><span>{{ a.action }} <span class="text-muted">- {{ a.user.username }}</span></span><span class="text-muted">{{ a.created_at|dt }}</span></li>
+  {% else %}<li class="list-group-item text-muted">기록 없음</li>{% endfor %}</ul></div>
+{% endblock %}

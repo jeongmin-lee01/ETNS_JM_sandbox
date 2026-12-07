@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}계정과목{% endblock %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% block content %}
+<div class="page-title">계정과목 관리 <small class="text-muted fs-6">키워드는 '적요-계정과목 불일치(VAL-08)' 검증에 사용됩니다</small></div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead class="table-light"><tr><th style="width:100px">코드</th><th style="width:180px">계정명</th><th>키워드 (쉼표 구분)</th><th style="width:130px"></th></tr></thead>
+  <tbody>{% for a in accounts %}<tr>
+    <td><input form="af{{ a.id }}" name="code" value="{{ a.code }}" class="form-control form-control-sm"></td>
+    <td><input form="af{{ a.id }}" name="name" value="{{ a.name }}" class="form-control form-control-sm"></td>
+    <td><input form="af{{ a.id }}" name="keywords" value="{{ a.keywords }}" class="form-control form-control-sm"></td>
+    <td class="text-nowrap"><form method="post" id="af{{ a.id }}" class="d-inline">{{ csrf() }}<input type="hidden" name="op" value="save"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-sm btn-primary">저장</button></form>
+      <form method="post" class="d-inline" onsubmit="return confirm('삭제할까요?')">{{ csrf() }}<input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td></tr>{% endfor %}
+  <tr class="table-success">
+    <td><input form="afnew" name="code" class="form-control form-control-sm" placeholder="코드" required></td>
+    <td><input form="afnew" name="name" class="form-control form-control-sm" placeholder="계정명" required></td>
+    <td><input form="afnew" name="keywords" class="form-control form-control-sm" placeholder="예: 택시,KTX"></td>
+    <td><form method="post" id="afnew">{{ csrf() }}<input type="hidden" name="op" value="save"><button class="btn btn-sm btn-success">추가</button></form></td></tr>
+  </tbody></table></div></div>
+{% endblock %}

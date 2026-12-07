@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}실습 데이터 초기화{% endblock %}
+{% block content %}
+<div class="page-title">실습 데이터 초기화</div>
+<div class="card" style="max-width:560px"><div class="card-body">
+  <p>문서, 결재 이력, 첨부 기록, 알림, 시나리오 수행 기록, 오류 로그를 삭제합니다.<br>
+    <strong>조직도·계정·양식·결재권한·시나리오 설정은 유지됩니다.</strong> 삭제한 데이터는 복구할 수 없습니다.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label class="form-label">대상</label><select name="user_id" class="form-select">
+      <option value="">전체 사용자</option>{% for u in users %}<option value="{{ u.id }}">{{ u.display_name }} ({{ u.username }})</option>{% endfor %}</select>
+      <div class="form-text">특정 교육자를 선택하면 그 교육자가 기안한 문서와 수행 기록만 삭제합니다.</div></div>
+    <div class="mb-3"><label class="form-label">확인 문구: <code>초기화</code> 입력</label><input name="confirm" class="form-control" required></div>
+    <button class="btn btn-danger">초기화 실행</button>
+  </form>
+</div></div>
+{% endblock %}

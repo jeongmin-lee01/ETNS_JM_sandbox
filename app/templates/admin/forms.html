@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}문서 양식{% endblock %}
+{% block content %}
+<div class="page-title">문서 양식 관리</div>
+<div class="card"><table class="table mb-0 align-middle">
+  <thead class="table-light"><tr><th>코드</th><th>양식명</th><th>설명</th><th>필드 수</th><th>증빙 필수</th><th>사용</th><th></th></tr></thead>
+  <tbody>{% for f in forms %}
+    <tr><td><code>{{ f.code }}</code></td><td>{{ f.name }}</td><td class="small text-muted">{{ f.description }}</td>
+      <td>{{ f.schema.fields|length }}</td><td>{{ '예' if f.requires_attachment else '-' }}</td>
+      <td>{% if f.is_active %}<span class="badge text-bg-success">사용</span>{% else %}<span class="badge text-bg-secondary">중지</span>{% endif %}</td>
+      <td><a href="{{ url_for('admin.form_edit', fid=f.id) }}" class="btn btn-sm btn-outline-primary">편집</a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% endblock %}

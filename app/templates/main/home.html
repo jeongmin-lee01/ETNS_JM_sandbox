@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_doc_rows.html" import doc_table %}
+{% block title %}홈{% endblock %}
+{% block content %}
+<div class="page-title">안녕하세요, {{ current_user.display_name }}님 <small class="text-muted fs-6">{{ current_user.employee.full_label if current_user.employee }}</small></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><a href="{{ url_for('boxes.box', box='pending') }}" class="card stat-card text-decoration-none"><div class="card-body"><div class="text-muted small">결재 대기</div><div class="num">{{ sidebar.pending or 0 }}</div></div></a></div>
+  <div class="col-6 col-md-3"><a href="{{ url_for('boxes.box', box='rejected') }}" class="card stat-card text-decoration-none"><div class="card-body"><div class="text-muted small">반려 (재상신 필요)</div><div class="num text-danger">{{ sidebar.rejected or 0 }}</div></div></a></div>
+  <div class="col-6 col-md-3"><a href="{{ url_for('boxes.box', box='temp') }}" class="card stat-card text-decoration-none"><div class="card-body"><div class="text-muted small">임시저장</div><div class="num">{{ sidebar.temp or 0 }}</div></div></a></div>
+  <div class="col-6 col-md-3"><a href="{{ url_for('scenarios.index') }}" class="card stat-card text-decoration-none"><div class="card-body"><div class="text-muted small">시나리오 완료</div><div class="num">{{ done }}<small class="fs-6 text-muted">/{{ scenarios|length }}</small></div></div></a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between">결재 대기 문서 <a href="{{ url_for('boxes.box', box='pending') }}" class="small">더보기</a></div>
+      {{ doc_table(pending, empty="결재할 문서가 없습니다.") }}</div>
+    <div class="card"><div class="card-header d-flex justify-content-between">진행중인 문서 <a href="{{ url_for('boxes.box', box='progress') }}" class="small">더보기</a></div>
+      {{ doc_table(progress, empty="진행중인 문서가 없습니다.") }}</div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">최근 알림</div>
+      <div class="list-group list-group-flush">
+      {% for n in notifications %}
+        <a href="{{ url_for('main.notification_go', nid=n.id) }}" class="list-group-item list-group-item-action small {% if not n.is_read %}fw-semibold{% endif %}">
+          {{ n.message }}<div class="text-muted" style="font-size:11px">{{ n.created_at|dt }}</div></a>
+      {% else %}<div class="list-group-item text-muted small">알림이 없습니다.</div>{% endfor %}
+      </div></div>
+    <div class="card"><div class="card-header d-flex justify-content-between">실습 시나리오 <a href="{{ url_for('scenarios.index') }}" class="small">전체</a></div>
+      <ul class="list-group list-group-flush">
+      {% for s in scenarios[:5] %}{% set a = attempts.get(s.id) %}
+        <li class="list-group-item d-flex justify-content-between align-items-center small">
+          <a href="{{ url_for('scenarios.detail', sid=s.id) }}">{{ loop.index }}. {{ s.title }}</a>
+          {% if a %}<span class="badge text-bg-{{ 'success' if a.status == 'COMPLETED' else 'primary' }}">{{ a.status_label }}{% if a.score is not none %} {{ a.score }}점{% endif %}</span>
+          {% else %}<span class="badge text-bg-light border">미시작</span>{% endif %}
+        </li>
+      {% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

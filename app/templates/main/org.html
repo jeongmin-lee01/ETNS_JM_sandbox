@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}조직도{% endblock %}
+{% macro tree(d) %}
+<li class="mb-2">
+  <div class="dept"><i class="bi bi-building"></i> {{ d.name }} <small class="text-muted">({{ d.code }})</small></div>
+  <ul class="mt-1">
+    {% for e in d.employees|sort(attribute='position.rank', reverse=true)|sort(attribute='duty.level', reverse=true) %}
+      <li class="small"><i class="bi bi-person{{ '-fill text-primary' if not e.is_virtual else '' }}"></i>
+        {{ e.name }} {{ e.position.name }} {% if e.duty.level > 1 %}<span class="badge text-bg-secondary">{{ e.duty.name }}</span>{% endif %}
+        {% if not e.is_virtual %}<span class="badge text-bg-primary">실습계정</span>{% endif %}</li>
+    {% endfor %}
+    {% for c in d.children|sort(attribute='sort_order') %}{{ tree(c) }}{% endfor %}
+  </ul>
+</li>
+{% endmacro %}
+{% block content %}
+<div class="page-title">조직도 <small class="text-muted fs-6">샌드박스(주) 가상 조직</small></div>
+<div class="card"><div class="card-body org-tree">
+  <p class="small text-muted"><i class="bi bi-person-fill text-primary"></i> 실습 계정이 연결된 사원 · <i class="bi bi-person"></i> 가상 사원(자동결재 봇이 규칙에 따라 승인/반려)</p>
+  <ul>{% for r in roots %}{{ tree(r) }}{% endfor %}</ul>
+</div></div>
+{% endblock %}

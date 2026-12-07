@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}시나리오 편집{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.scenarios') }}" class="small"><i class="bi bi-arrow-left"></i> 시나리오 목록</a>
+<div class="page-title mt-2">{{ '시나리오 편집' if s.id else '시나리오 등록' }}</div>
+<form method="post" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="col-lg-7"><div class="card card-body">
+    <div class="mb-2"><label class="form-label">제목</label><input name="title" value="{{ s.title or '' }}" class="form-control" required></div>
+    <div class="row g-2 mb-2">
+      <div class="col"><label class="form-label">양식</label><select name="form_template_id" class="form-select">{% for f in forms %}<option value="{{ f.id }}" {% if s.form_template_id == f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></div>
+      <div class="col"><label class="form-label">난이도</label><select name="difficulty" class="form-select">{% for d in ['초급', '중급', '고급'] %}<option {% if s.difficulty == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col"><label class="form-label">권장 시간(분)</label><input name="time_limit_min" type="number" value="{{ s.time_limit_min or 30 }}" class="form-control"></div>
+      <div class="col"><label class="form-label">순서</label><input name="sort_order" type="number" value="{{ s.sort_order or 0 }}" class="form-control"></div>
+    </div>
+    <div class="mb-2"><label class="form-label">업무 상황 설명</label><textarea name="description" class="form-control" rows="10" required>{{ s.description or '' }}</textarea></div>
+    <div class="mb-2"><label class="form-label">학습 포인트</label><input name="learning_points" value="{{ s.learning_points or '' }}" class="form-control"></div>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="is_active" id="ia" {% if s.is_active is none or s.is_active %}checked{% endif %}><label for="ia" class="form-check-label">사용</label></div>
+    <button class="btn btn-primary">저장</button>
+  </div></div>
+  <div class="col-lg-5"><div class="card card-body">
+    <label class="form-label">정답 조건 (JSON)</label>
+    <textarea name="answer_criteria" class="form-control font-monospace" rows="14" spellcheck="false">{{ criteria_text }}</textarea>
+    <div class="small text-muted mt-2">
+      사용 가능한 키:<br>
+      <code>total_amount</code> 금액 일치 · <code>title_keywords</code> [제목 핵심어]<br>
+      <code>account_names</code> [사용해야 할 계정과목] · <code>field_equals</code> {필드: 값 또는 [값들]}<br>
+      <code>fields_nonempty</code> [필수 작성 필드] · <code>min_items</code> 지출내역 최소 건수<br>
+      <code>attachment_required</code> true · <code>final_duty</code> "팀장"/"본부장"/"대표"<br>
+      <code>agreement_department</code> "재무팀" · <code>ref_document_required</code> true<br>
+      <code>debit_credit_balanced</code> true · <code>min_version</code> 2 (재상신 필요)
+    </div>
+  </div></div>
+</form>
+{% endblock %}

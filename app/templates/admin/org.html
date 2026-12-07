@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}조직도 관리{% endblock %}
+{% macro tree(d) %}
+<li><a href="{{ url_for('admin.org', dept=d.id) }}" class="dept text-decoration-none {% if sel and sel.id == d.id %}text-primary{% else %}text-body{% endif %}"><i class="bi bi-building"></i> {{ d.name }}</a>
+  <small class="text-muted">{{ d.employees|length }}명</small>
+  {% if d.children %}<ul>{% for c in d.children|sort(attribute='sort_order') %}{{ tree(c) }}{% endfor %}</ul>{% endif %}
+</li>
+{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% block content %}
+<div class="page-title">조직도 관리</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">조직 트리</div><div class="card-body org-tree"><ul>{% for r in roots %}{{ tree(r) }}{% endfor %}</ul></div></div>
+    <div class="card"><div class="card-header">부서 추가</div><div class="card-body">
+      <form method="post">{{ csrf() }}<input type="hidden" name="op" value="add_dept">
+        <div class="mb-2"><input name="name" class="form-control form-control-sm" placeholder="부서명" required></div>
+        <div class="mb-2"><input name="code" class="form-control form-control-sm" placeholder="부서코드 (영문, 문서번호에 사용)" required></div>
+        <div class="mb-2"><select name="parent_id" class="form-select form-select-sm"><option value="">(최상위)</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if sel and sel.id == d.id %}selected{% endif %}>{{ d.path }}</option>{% endfor %}</select></div>
+        <button class="btn btn-sm btn-primary">추가</button>
+      </form></div></div>
+  </div>
+  <div class="col-lg-8">
+    {% if sel %}
+    <div class="card mb-3"><div class="card-header">부서 정보: {{ sel.path }}</div><div class="card-body">
+      <form method="post" class="row g-2 align-items-end">{{ csrf() }}<input type="hidden" name="op" value="edit_dept"><input type="hidden" name="id" value="{{ sel.id }}"><input type="hidden" name="return_dept" value="{{ sel.id }}">
+        <div class="col-md-3"><label class="form-label small mb-0">부서명</label><input name="name" value="{{ sel.name }}" class="form-control form-control-sm"></div>
+        <div class="col-md-2"><label class="form-label small mb-0">코드</label><input name="code" value="{{ sel.code }}" class="form-control form-control-sm"></div>
+        <div class="col-md-4"><label class="form-label small mb-0">상위 부서</label><select name="parent_id" class="form-select form-select-sm"><option value="">(최상위)</option>
+          {% for d in departments if d.id != sel.id %}<option value="{{ d.id }}" {% if sel.parent_id == d.id %}selected{% endif %}>{{ d.path }}</option>{% endfor %}</select></div>
+        <div class="col-md-1"><label class="form-label small mb-0">순서</label><input name="sort_order" value="{{ sel.sort_order }}" class="form-control form-control-sm"></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-sm btn-primary">저장</button></div>
+      </form>
+      <form method="post" class="mt-2" onsubmit="return confirm('부서를 삭제할까요?')">{{ csrf() }}<input type="hidden" name="op" value="delete_dept"><input type="hidden" name="id" value="{{ sel.id }}"><button class="btn btn-sm btn-outline-danger">부서 삭제</button></form>
+    </div></div>
+    <div class="card"><div class="card-header">소속 사원</div>
+      <div class="table-responsive"><table class="table table-sm mb-0 align-middle emp-table text-nowrap">
+        <thead class="table-light"><tr><th>이름</th><th>직급</th><th>직책</th><th>부서</th><th>봇 규칙</th><th>계정</th><th style="width:120px"></th></tr></thead>
+        <tbody>
+        {% for e in sel.employees|sort(attribute='position.rank', reverse=true) %}
+          {% set fid = 'empf-' ~ e.id %}
+          <tr>
+            <td><input form="{{ fid }}" name="name" value="{{ e.name }}" class="form-control form-control-sm" style="width:90px"></td>
+            <td><select form="{{ fid }}" name="position_id" class="form-select form-select-sm">{% for p in positions %}<option value="{{ p.id }}" {% if p.id == e.position_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></td>
+            <td><select form="{{ fid }}" name="duty_id" class="form-select form-select-sm">{% for d in duties %}<option value="{{ d.id }}" {% if d.id == e.duty_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></td>
+            <td><select form="{{ fid }}" name="department_id" class="form-select form-select-sm">{% for d in departments %}<option value="{{ d.id }}" {% if d.id == e.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></td>
+            <td><select form="{{ fid }}" name="bot_mode" class="form-select form-select-sm" title="가상 사원일 때 자동결재 방식">
+              <option value="strict" {% if e.bot_mode == 'strict' %}selected{% endif %}>엄격(경고시 반려)</option>
+              <option value="lenient" {% if e.bot_mode == 'lenient' %}selected{% endif %}>관대(승인)</option></select></td>
+            <td class="small">{{ e.user.username if e.user else '가상' }}</td>
+            <td class="text-nowrap">
+              <form method="post" id="{{ fid }}" class="d-inline">{{ csrf() }}<input type="hidden" name="op" value="edit_emp"><input type="hidden" name="id" value="{{ e.id }}"><input type="hidden" name="return_dept" value="{{ sel.id }}"><button class="btn btn-sm btn-primary">저장</button></form>
+              <form method="post" class="d-inline" onsubmit="return confirm('삭제할까요?')">{{ csrf() }}<input type="hidden" name="op" value="delete_emp"><input type="hidden" name="id" value="{{ e.id }}"><input type="hidden" name="return_dept" value="{{ sel.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>
+          </tr>
+        {% else %}<tr><td colspan="7" class="text-muted text-center">소속 사원이 없습니다.</td></tr>{% endfor %}
+        </tbody></table></div>
+      <div class="card-footer">
+        <form method="post" class="row g-2 align-items-end">{{ csrf() }}<input type="hidden" name="op" value="add_emp"><input type="hidden" name="department_id" value="{{ sel.id }}"><input type="hidden" name="return_dept" value="{{ sel.id }}">
+          <div class="col-md-3"><label class="form-label small mb-0">이름</label><input name="name" class="form-control form-control-sm" required></div>
+          <div class="col-md-2"><label class="form-label small mb-0">직급</label><select name="position_id" class="form-select form-select-sm">{% for p in positions %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+          <div class="col-md-2"><label class="form-label small mb-0">직책</label><select name="duty_id" class="form-select form-select-sm">{% for d in duties %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><label class="form-label small mb-0">봇 규칙</label><select name="bot_mode" class="form-select form-select-sm"><option value="lenient">관대(승인)</option><option value="strict">엄격(경고시 반려)</option></select></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-success w-100">사원 추가</button></div>
+        </form></div>
+    </div>
+    {% else %}
+      <div class="card card-body text-muted">왼쪽 트리에서 부서를 선택하세요.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

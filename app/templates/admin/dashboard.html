@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_doc_rows.html" import doc_table %}
+{% block title %}관리자 대시보드{% endblock %}
+{% block content %}
+<div class="page-title">관리자 대시보드</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="text-muted small">교육자 수</div><div class="num">{{ cards.trainees }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="text-muted small">오늘 상신</div><div class="num">{{ cards.today_submitted }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="text-muted small">결재 진행중</div><div class="num">{{ cards.in_progress }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="text-muted small">평균 시나리오 점수</div><div class="num">{{ cards.avg_score }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">교육자별 진척도</div>
+      <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+        <thead class="table-light"><tr><th>교육자</th><th>소속</th><th style="width:200px">시나리오 완료율</th><th class="text-end">평균점수</th><th class="text-end">반려</th><th class="text-end">오류</th><th></th></tr></thead>
+        <tbody>
+        {% for p in progress %}
+          <tr><td>{{ p.user.display_name }} <span class="text-muted small">{{ p.user.username }}</span></td>
+            <td class="small">{{ p.user.employee.department.name if p.user.employee }}</td>
+            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:8px"><div class="progress-bar" style="width:{{ p.rate }}%"></div></div><span class="small">{{ p.completed }}/{{ p.total }}</span></div></td>
+            <td class="text-end">{{ p.avg if p.avg is not none else '-' }}</td>
+            <td class="text-end">{{ p.rejects }}</td><td class="text-end">{{ p.errors }}</td>
+            <td><a href="{{ url_for('admin.histories', user_id=p.user.id) }}" class="small">이력</a></td></tr>
+        {% else %}<tr><td colspan="7" class="text-muted text-center py-3">교육자 계정이 없습니다.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+    <div class="card"><div class="card-header">오류 유형 TOP 10</div><div class="card-body">
+      {% for code, name, cnt in top_errors %}
+        <div class="d-flex align-items-center gap-2 mb-2 small">
+          <span style="width:190px" class="text-truncate">{{ code }} {{ name }}</span>
+          <div class="flex-grow-1"><div class="bar" style="width:{{ (cnt / max_err * 100) if max_err else 0 }}%"></div></div>
+          <span style="width:40px" class="text-end">{{ cnt }}</span></div>
+      {% else %}<div class="text-muted small">아직 기록된 오류가 없습니다.</div>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between">업무 알림 <a href="{{ url_for('main.notifications') }}" class="small">전체</a></div>
+      <div class="list-group list-group-flush">
+      {% for n in my_noti %}
+        <a href="{{ url_for('main.notification_go', nid=n.id) }}" class="list-group-item list-group-item-action small {% if not n.is_read %}fw-semibold{% endif %}">{{ n.message }}<div class="text-muted" style="font-size:11px">{{ n.created_at|dt }}</div></a>
+      {% else %}<div class="list-group-item small text-muted">알림이 없습니다.</div>{% endfor %}
+      </div></div>
+    <div class="card"><div class="card-header">내 결재 대기</div>
+      <div class="list-group list-group-flush">
+      {% for d in pending %}
+        <a href="{{ url_for('documents.detail', doc_id=d.id) }}" class="list-group-item list-group-item-action small">
+          <span class="badge text-bg-light border">{{ d.form_template.name }}</span> {{ d.title }}
+          <div class="text-muted" style="font-size:11px">{{ d.drafter.label }} · {{ d.total_amount|won }}원 · {{ d.submitted_at|dt }}</div></a>
+      {% else %}<div class="list-group-item small text-muted">결재할 문서가 없습니다.</div>{% endfor %}
+      </div></div>
+  </div>
+</div>
+{% endblock %}

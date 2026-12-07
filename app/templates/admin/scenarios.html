@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}시나리오 · 실습결과{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="page-title mb-0">시나리오 · 실습결과</div>
+  <a href="{{ url_for('admin.scenario_edit') }}" class="btn btn-sm btn-success"><i class="bi bi-plus"></i> 시나리오 등록</a>
+</div>
+<div class="card mb-3"><div class="card-header">교육자별 수행 현황 (점수)</div>
+  <div class="table-responsive"><table class="table table-sm table-bordered mb-0 text-center align-middle">
+    <thead class="table-light"><tr><th class="text-start">교육자</th>{% for s in items if s.is_active %}<th class="small" title="{{ s.title }}">{{ loop.index }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for u in users %}<tr><td class="text-start">{{ u.display_name }} <span class="text-muted small">{{ u.username }}</span></td>
+      {% for s in items if s.is_active %}{% set a = attempts.get((u.id, s.id)) %}
+        <td>{% if a %}{% if a.document %}<a href="{{ url_for('documents.detail', doc_id=a.document.id) }}" class="text-decoration-none">{% endif %}
+          <span class="badge text-bg-{{ 'success' if a.status == 'COMPLETED' else ('primary' if a.status == 'SUBMITTED' else 'light border') }}">{{ a.score if a.score is not none else '작성중' }}</span>{% if a.document %}</a>{% endif %}
+        {% else %}<span class="text-muted">-</span>{% endif %}</td>
+      {% endfor %}</tr>
+    {% else %}<tr><td colspan="99" class="text-muted">교육자가 없습니다.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="card-footer small text-muted"><span class="badge text-bg-success">점수</span> 결재완료 · <span class="badge text-bg-primary">점수</span> 제출(결재중/반려) · 숫자는 최근 제출 채점 점수</div>
+</div>
+<div class="card"><div class="card-header">시나리오 목록</div>
+  <table class="table table-sm mb-0 align-middle"><thead class="table-light"><tr><th>#</th><th>제목</th><th>난이도</th><th>양식</th><th>학습 포인트</th><th>사용</th><th></th></tr></thead>
+  <tbody>{% for s in items %}<tr><td>{{ s.sort_order }}</td><td>{{ s.title }}</td><td>{{ s.difficulty }}</td><td>{{ s.form_template.name }}</td>
+    <td class="small text-muted">{{ s.learning_points }}</td><td>{{ '사용' if s.is_active else '중지' }}</td>
+    <td><a href="{{ url_for('admin.scenario_edit', sid=s.id) }}" class="btn btn-sm btn-outline-primary">편집</a></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

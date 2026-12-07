@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_doc_rows.html" import doc_table %}
+{% block title %}{{ box_title }}{% endblock %}
+{% block content %}
+<div class="page-title">{{ box_title }} <small class="text-muted fs-6">총 {{ page.total }}건</small></div>
+<form class="card card-body mb-3 py-2" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2"><label class="form-label small mb-0">시작일</label><input type="date" name="date_from" value="{{ args.get('date_from', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0">종료일</label><input type="date" name="date_to" value="{{ args.get('date_to', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0">양식</label>
+      <select name="form" class="form-select form-select-sm"><option value="">전체</option>
+      {% for f in forms %}<option value="{{ f.code }}" {% if args.get('form') == f.code %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0">상태</label>
+      <select name="status" class="form-select form-select-sm"><option value="">전체</option>
+      {% for k, v in statuses.items() %}<option value="{{ k }}" {% if args.get('status') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-0">제목</label><input name="title" value="{{ args.get('title', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-1"><label class="form-label small mb-0">기안자</label><input name="drafter" value="{{ args.get('drafter', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-1"><label class="form-label small mb-0">문서번호</label><input name="doc_no" value="{{ args.get('doc_no', '') }}" class="form-control form-control-sm"></div>
+    <div class="col-12 d-flex gap-2 justify-content-end">
+      <a href="{{ url_for(endpoint, **({'box': box} if box != 'all' else {})) }}" class="btn btn-sm btn-light">초기화</a>
+      <button class="btn btn-sm btn-primary"><i class="bi bi-search"></i> 검색</button></div>
+  </div>
+</form>
+<div class="card">
+  {{ doc_table(page.items, unread=unread) }}
+</div>
+{% if page.pages > 1 %}
+<nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+  {% set base = args.to_dict() %}
+  {% for p in page.iter_pages() %}
+    {% if p %}{% set _ = base.update({'page': p}) %}
+      <li class="page-item {% if p == page.page %}active{% endif %}"><a class="page-link" href="{{ url_for(endpoint, **(dict(base, box=box) if box != 'all' else base)) }}">{{ p }}</a></li>
+    {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+  {% endfor %}
+</ul></nav>
+{% endif %}
+{% endblock %}

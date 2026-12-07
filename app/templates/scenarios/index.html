@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}실습 시나리오{% endblock %}
+{% block content %}
+<div class="page-title">실습 시나리오 <small class="text-muted fs-6">실제 업무 상황을 문서로 처리해 보세요</small></div>
+<div class="row g-3">
+{% for s in scenarios %}{% set a = attempts.get(s.id) %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="badge text-bg-{{ {'초급': 'success', '중급': 'primary', '고급': 'danger'}.get(s.difficulty, 'secondary') }}">{{ s.difficulty }}</span>
+          <span class="badge text-bg-light border">{{ s.form_template.name }}</span>
+        </div>
+        <h6 class="card-title fw-bold">{{ loop.index }}. {{ s.title }}</h6>
+        <p class="small text-muted mb-2">{{ s.learning_points }}</p>
+        {% if a %}
+          <div class="small">상태: <strong>{{ a.status_label }}</strong>{% if a.score is not none %} · 점수 <strong>{{ a.score }}</strong>점{% endif %}</div>
+        {% endif %}
+      </div>
+      <div class="card-footer bg-white"><a href="{{ url_for('scenarios.detail', sid=s.id) }}" class="btn btn-sm btn-outline-primary w-100">{{ '이어서 하기' if a else '시나리오 보기' }}</a></div>
+    </div>
+  </div>
+{% else %}<p class="text-muted">등록된 시나리오가 없습니다.</p>{% endfor %}
+</div>
+{% endblock %}
