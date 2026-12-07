@@ -1,18 +1,41 @@
+/* ===== 톤앤매너: 주요색 #ff6d2d / 보조색 #333132 / 폰트 Pretendard ===== */
 :root {
-  --gw-primary: #1f4e8c;
-  --gw-sidebar: #f4f6fa;
-  --gw-border: #dde3ec;
+  --gw-primary: #ff6d2d;
+  --gw-primary-dark: #e85a1c;
+  --gw-primary-tint: #fff1ea;
+  --gw-primary-tint-2: #ffe1d2;
+  --gw-secondary: #333132;
+  --gw-secondary-dark: #1f1d1e;
+  --gw-sidebar: #f7f6f5;
+  --gw-border: #e4e1df;
+  --gw-font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  --bs-primary: #ff6d2d; --bs-primary-rgb: 255, 109, 45;
+  --bs-secondary: #333132; --bs-secondary-rgb: 51, 49, 50;
+  --bs-dark: #333132; --bs-dark-rgb: 51, 49, 50;
+  --bs-info: #333132; --bs-info-rgb: 51, 49, 50;
+  --bs-primary-text-emphasis: #a63d0f; --bs-primary-bg-subtle: #fff1ea; --bs-primary-border-subtle: #ffc4a8;
+  --bs-secondary-text-emphasis: #333132; --bs-secondary-bg-subtle: #ecebea; --bs-secondary-border-subtle: #cfcccb;
+  --bs-info-text-emphasis: #333132; --bs-info-bg-subtle: #f1f0ef; --bs-info-border-subtle: #d6d3d2;
+  --bs-link-color: #e85a1c; --bs-link-color-rgb: 232, 90, 28;
+  --bs-link-hover-color: #a63d0f; --bs-link-hover-color-rgb: 166, 61, 15;
+  --bs-body-color: #333132; --bs-body-color-rgb: 51, 49, 50;
+  --bs-emphasis-color: #1f1d1e;
+  --bs-body-font-family: var(--gw-font);
+  --bs-font-sans-serif: var(--gw-font);
+  --bs-focus-ring-color: rgba(255, 109, 45, .25);
 }
-body { background: #eef1f6; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 14px; }
-.app-header { height: 52px; background: var(--gw-primary); position: sticky; top: 0; z-index: 1030; }
+body { background: #f4f3f2; font-family: var(--gw-font); font-size: 14px; letter-spacing: -0.01em; }
+button, input, select, textarea, .btn, .form-control, .form-select, .tooltip, .popover { font-family: var(--gw-font); }
+.app-header { height: 52px; background: var(--gw-secondary); border-bottom: 3px solid var(--gw-primary); position: sticky; top: 0; z-index: 1030; }
 .app-header .brand { font-weight: 700; font-size: 1.05rem; }
 .app-body { min-height: calc(100vh - 52px); }
 .app-sidebar { width: 230px; flex-shrink: 0; background: var(--gw-sidebar); border-right: 1px solid var(--gw-border);
   padding: 12px; position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto; }
-.app-sidebar .nav-link { display: flex; align-items: center; gap: 8px; color: #334; padding: 6px 10px; border-radius: 6px; }
-.app-sidebar .nav-link:hover { background: #e3e9f3; }
-.app-sidebar .nav-link.active { background: #d6e2f5; color: var(--gw-primary); font-weight: 600; }
-.nav-section { font-size: 11px; color: #8892a6; font-weight: 700; margin: 14px 4px 4px; letter-spacing: .03em; }
+.app-sidebar .nav-link { display: flex; align-items: center; gap: 8px; color: var(--gw-secondary); padding: 6px 10px; border-radius: 6px; }
+.app-sidebar .nav-link:hover { background: #eceae8; color: var(--gw-secondary); }
+.app-sidebar .nav-link.active { background: var(--gw-primary-tint-2); color: var(--gw-primary-dark); font-weight: 600; box-shadow: inset 3px 0 0 var(--gw-primary); }
+.nav-section { font-size: 11px; color: #8c8786; font-weight: 700; margin: 14px 4px 4px; letter-spacing: .03em; }
 .app-main { min-width: 0; }
 @media (max-width: 991.98px) {
   .app-sidebar { position: fixed; left: -240px; z-index: 1020; transition: left .2s; box-shadow: 2px 0 8px rgba(0,0,0,.1); }
@@ -22,8 +45,8 @@ body { background: #eef1f6; font-family: "Pretendard", "Malgun Gothic", "Apple S
 .card-header { background: #fff; font-weight: 600; }
 .page-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; }
 .noti-menu { width: 340px; max-height: 460px; overflow-y: auto; }
-.noti-menu .list-group-item.unread { background: #f0f5ff; }
-.table-doc th { background: #f6f8fb; width: 140px; font-weight: 600; white-space: nowrap; }
+.noti-menu .list-group-item.unread { background: var(--gw-primary-tint); }
+.table-doc th { background: #f7f6f5; width: 140px; font-weight: 600; white-space: nowrap; }
 .doc-list tr.unread td { font-weight: 700; }
 .doc-list td { vertical-align: middle; }
 
@@ -46,12 +69,12 @@ body { background: #eef1f6; font-family: "Pretendard", "Malgun Gothic", "Apple S
 .line-row .line-info { flex: 1 1 130px; min-width: 0; word-break: keep-all; }
 .line-row .step { width: 24px; height: 24px; border-radius: 50%; background: var(--gw-primary); color: #fff;
   display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
-.line-row.ref .step { background: #6c757d; }
+.line-row.ref .step { background: #8c8786; }
 .org-tree ul { list-style: none; padding-left: 1.1rem; }
 .org-tree > ul { padding-left: 0; }
 .org-tree .dept { font-weight: 600; cursor: pointer; }
 .org-tree .emp { cursor: pointer; padding: 1px 4px; border-radius: 4px; }
-.org-tree .emp:hover { background: #e3e9f3; }
+.org-tree .emp:hover { background: var(--gw-primary-tint); }
 
 /* 검증 */
 .is-warning { border-color: #fd7e14 !important; background-color: #fff8f0; }
@@ -61,14 +84,14 @@ body { background: #eef1f6; font-family: "Pretendard", "Malgun Gothic", "Apple S
 /* 타임라인 */
 .timeline { list-style: none; padding-left: 0; position: relative; }
 .timeline li { position: relative; padding-left: 28px; padding-bottom: 14px; }
-.timeline li::before { content: ""; position: absolute; left: 8px; top: 18px; bottom: 0; width: 2px; background: #dde3ec; }
+.timeline li::before { content: ""; position: absolute; left: 8px; top: 18px; bottom: 0; width: 2px; background: var(--gw-border); }
 .timeline li:last-child::before { display: none; }
 .timeline .dot { position: absolute; left: 2px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: #adb5bd; }
-.timeline .dot.SUBMIT, .timeline .dot.RESUBMIT { background: #0d6efd; }
+.timeline .dot.SUBMIT, .timeline .dot.RESUBMIT { background: var(--gw-primary); }
 .timeline .dot.APPROVE, .timeline .dot.AGREE, .timeline .dot.FINAL_DELEGATE { background: #198754; }
 .timeline .dot.REJECT, .timeline .dot.DISAGREE { background: #dc3545; }
 .timeline .dot.WITHDRAW { background: #ffc107; }
-.bar { height: 10px; background: #0d6efd; border-radius: 4px; }
+.bar { height: 10px; background: var(--gw-primary); border-radius: 4px; }
 .stat-card .num { font-size: 1.8rem; font-weight: 700; color: var(--gw-primary); }
 pre.pre-wrap { white-space: pre-wrap; font-family: inherit; margin: 0; }
 
@@ -81,3 +104,38 @@ pre.pre-wrap { white-space: pre-wrap; font-family: inherit; margin: 0; }
 
 .emp-table select { min-width: 92px; }
 .emp-table select[name="bot_mode"] { min-width: 140px; }
+
+/* ===== Bootstrap 컴포넌트 색상 재정의 ===== */
+.btn-primary { --bs-btn-color: #fff; --bs-btn-bg: #ff6d2d; --bs-btn-border-color: #ff6d2d;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #e85a1c; --bs-btn-hover-border-color: #e85a1c;
+  --bs-btn-focus-shadow-rgb: 255, 109, 45; --bs-btn-active-color: #fff; --bs-btn-active-bg: #d14f15; --bs-btn-active-border-color: #d14f15;
+  --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #ff6d2d; --bs-btn-disabled-border-color: #ff6d2d; }
+.btn-outline-primary { --bs-btn-color: #e85a1c; --bs-btn-border-color: #ff6d2d;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #ff6d2d; --bs-btn-hover-border-color: #ff6d2d;
+  --bs-btn-focus-shadow-rgb: 255, 109, 45; --bs-btn-active-color: #fff; --bs-btn-active-bg: #e85a1c; --bs-btn-active-border-color: #e85a1c;
+  --bs-btn-disabled-color: #ff6d2d; --bs-btn-disabled-border-color: #ff6d2d; }
+.btn-secondary, .btn-dark { --bs-btn-color: #fff; --bs-btn-bg: #333132; --bs-btn-border-color: #333132;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #1f1d1e; --bs-btn-hover-border-color: #1f1d1e;
+  --bs-btn-focus-shadow-rgb: 51, 49, 50; --bs-btn-active-color: #fff; --bs-btn-active-bg: #141313; --bs-btn-active-border-color: #141313;
+  --bs-btn-disabled-bg: #333132; --bs-btn-disabled-border-color: #333132; }
+.btn-outline-secondary, .btn-outline-info { --bs-btn-color: #333132; --bs-btn-border-color: #bdb9b7;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #333132; --bs-btn-hover-border-color: #333132;
+  --bs-btn-focus-shadow-rgb: 51, 49, 50; --bs-btn-active-color: #fff; --bs-btn-active-bg: #1f1d1e; --bs-btn-active-border-color: #1f1d1e;
+  --bs-btn-disabled-color: #8c8786; --bs-btn-disabled-border-color: #d6d3d2; }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: #ffb08c; box-shadow: 0 0 0 .25rem rgba(255, 109, 45, .2); }
+.form-check-input:checked { background-color: #ff6d2d; border-color: #ff6d2d; }
+.pagination { --bs-pagination-color: #333132; --bs-pagination-hover-color: #e85a1c; --bs-pagination-focus-color: #e85a1c;
+  --bs-pagination-focus-box-shadow: 0 0 0 .25rem rgba(255, 109, 45, .2);
+  --bs-pagination-active-bg: #ff6d2d; --bs-pagination-active-border-color: #ff6d2d; }
+.progress, .progress-stacked { --bs-progress-bar-bg: #ff6d2d; }
+.dropdown-menu { --bs-dropdown-link-active-bg: #ff6d2d; }
+.list-group { --bs-list-group-active-bg: #ff6d2d; --bs-list-group-active-border-color: #ff6d2d; }
+.nav { --bs-nav-link-color: #333132; --bs-nav-link-hover-color: #e85a1c; }
+.nav-pills { --bs-nav-pills-link-active-bg: #ff6d2d; }
+.nav-tabs .nav-link.active { color: #e85a1c; }
+.app-header .badge.bg-light.text-primary { color: var(--gw-primary-dark) !important; }
+.app-header .badge.bg-warning { background-color: var(--gw-primary) !important; color: #fff !important; }
+
+/* 카드 안 표: 첫/마지막 열이 카드 테두리에 붙지 않도록 좌우 여백 */
+.card .table:not(.table-bordered) > :not(caption) > * > *:first-child { padding-left: 1rem; }
+.card .table:not(.table-bordered) > :not(caption) > * > *:last-child { padding-right: 1rem; }
