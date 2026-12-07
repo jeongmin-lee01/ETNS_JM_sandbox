@@ -11,14 +11,13 @@ from .extensions import csrf, db, login_manager
 
 @event.listens_for(Engine, "connect")
 def _sqlite_pragmas(dbapi_conn, _record):
-    """SQLite: WAL 모드(동시 읽기/쓰기 개선) + 외래키 활성화."""
-    try:
-        cur = dbapi_conn.cursor()
-        cur.execute("PRAGMA journal_mode=WAL")
-        cur.execute("PRAGMA foreign_keys=ON")
-        cur.close()
-    except Exception:  # pragma: no cover - sqlite 외 DB
-        pass
+    """SQLite: WAL 모드(동시 읽기/쓰기 개선) + 외래키 활성화. Postgres 연결에는 적용하지 않는다."""
+    if not type(dbapi_conn).__module__.startswith("sqlite3"):
+        return
+    cur = dbapi_conn.cursor()
+    cur.execute("PRAGMA journal_mode=WAL")
+    cur.execute("PRAGMA foreign_keys=ON")
+    cur.close()
 
 
 def create_app(config_class=Config):

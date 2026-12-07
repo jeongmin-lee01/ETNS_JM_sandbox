@@ -10,11 +10,36 @@ TMP_DIR = Path(tempfile.gettempdir())
 DATA_DIR = TMP_DIR if ON_VERCEL else BASE_DIR / "instance"
 
 
+def _database_url():
+    """DATABASE_URL(Supabase 등 Postgres)이 있으면 사용, 없으면 로컬 SQLite."""
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        return f"sqlite:///{(DATA_DIR / 'sandbox.db').as_posix()}"
+    # Supabase가 주는 postgres:// · postgresql:// 주소를 psycopg(v3) 드라이버로 연결
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+def _engine_options(url):
+    if not url.startswith("postgresql"):
+        return {}
+    from sqlalchemy.pool import NullPool
+    return {
+        # 끊긴 연결 자동 감지
+        "pool_pre_ping": True,
+        # Supabase 풀러(transaction 모드, 6543)는 prepared statement를 지원하지 않음
+        "connect_args": {"prepare_threshold": None},
+        # 서버리스(Vercel)에서는 요청마다 연결을 닫아 풀러 연결 수를 아낀다
+        **({"poolclass": NullPool} if ON_VERCEL else {}),
+    }
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", f"sqlite:///{(DATA_DIR / 'sandbox.db').as_posix()}"
-    )
+    SQLALCHEMY_DATABASE_URI = _database_url()
+    SQLALCHEMY_ENGINE_OPTIONS = _engine_options(SQLALCHEMY_DATABASE_URI)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = str(TMP_DIR / "uploads" if ON_VERCEL else BASE_DIR / "uploads")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10MB
@@ -29,4 +54,5 @@ class Config:
 class TestConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_ENGINE_OPTIONS = {}
     WTF_CSRF_ENABLED = False

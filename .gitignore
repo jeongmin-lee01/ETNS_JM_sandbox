@@ -8,3 +8,6 @@ uploads/*
 .env
 .pytest_cache/
 .vercel
+
+# Supabase CLI 연결 정보
+supabase/.temp/

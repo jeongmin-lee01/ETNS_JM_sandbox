@@ -24,6 +24,20 @@ DB를 처음 상태(더미 데이터 포함)로 되돌리려면 다음 명령을
 .venv\Scripts\flask --app run init-db --reset
 ```
 
+### Supabase(Postgres) 사용
+
+`DATABASE_URL` 환경변수가 있으면 SQLite 대신 그 DB를 사용합니다. 없으면 지금처럼 `instance/sandbox.db`를 씁니다.
+- Supabase에서는 Transaction pooler 주소(포트 6543)를 쓰세요.
+- `postgresql://...` 형식 그대로 넣으면 됩니다.
+
+```
+DATABASE_URL=postgresql://postgres.<project-ref>:<DB 비밀번호>@aws-0-ap-northeast-2.pooler.supabase.com:6543/postgres
+```
+
+- 로컬에서는 `.env`에, Vercel에서는 프로젝트 환경변수에 넣습니다.
+- 빈 DB에 처음 연결하면 앱이 테이블과 시드 데이터를 자동으로 만듭니다. `flask --app run init-db`로 직접 만들어도 됩니다.
+- 첨부파일은 DB가 아니라 서버의 폴더에 저장됩니다. 그래서 Vercel에서는 여전히 첨부파일이 사라질 수 있습니다.
+
 ## 기본 계정 (교육용 테스트 계정)
 
 | 구분 | 아이디 | 비밀번호 | 매핑 사원 |

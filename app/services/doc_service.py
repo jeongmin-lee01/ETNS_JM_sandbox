@@ -85,7 +85,7 @@ def save_draft(doc, form_template, drafter, title, data, line_specs, scenario_at
         doc = Document(form_template_id=form_template.id, drafter_id=drafter.id,
                        scenario_attempt_id=scenario_attempt_id)
         db.session.add(doc)
-    doc.title = title
+    doc.title = (title or "")[:200]
     doc.content = json.dumps(data, ensure_ascii=False)
     doc.total_amount = compute_total(form_template, data)
     doc.ref_document_id = data.get("ref_document") or None
