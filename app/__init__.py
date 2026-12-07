@@ -5,7 +5,7 @@ from flask import Flask, render_template
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from config import Config
+from config import ON_VERCEL, TMP_DIR, Config
 from .extensions import csrf, db, login_manager
 
 
@@ -22,7 +22,8 @@ def _sqlite_pragmas(dbapi_conn, _record):
 
 
 def create_app(config_class=Config):
-    app = Flask(__name__, instance_relative_config=True)
+    app = Flask(__name__, instance_relative_config=True,
+                instance_path=str(TMP_DIR / "instance") if ON_VERCEL else None)
     app.config.from_object(config_class)
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
@@ -68,20 +69,26 @@ def create_app(config_class=Config):
 
     @app.cli.command("init-db")
     @click.option("--reset", is_flag=True, help="기존 DB를 삭제하고 다시 생성")
-    def init_db(reset):
+    @click.option("--no-demo", is_flag=True, help="시연용 더미 문서·알림 없이 기본 데이터만 입력")
+    def init_db(reset, no_demo):
         """DB 테이블 생성 및 시드 데이터 입력."""
+        from seeds.demo_data import describe, seed_demo
         from seeds.seed_data import seed_all
         if reset:
             db.drop_all()
         db.create_all()
         seed_all()
+        if not no_demo and seed_demo():
+            click.echo(f"더미 데이터 입력: {describe()}")
         click.echo("DB 초기화 완료")
 
     with app.app_context():
         db.create_all()
         from .models import User
         if not app.config.get("TESTING") and User.query.count() == 0:
+            from seeds.demo_data import seed_demo
             from seeds.seed_data import seed_all
             seed_all()
+            seed_demo()
 
     return app

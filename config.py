@@ -1,16 +1,22 @@
 import os
+import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+
+# Vercel 서버리스 환경에서는 /tmp만 쓸 수 있다 (인스턴스가 바뀌면 초기화됨).
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+TMP_DIR = Path(tempfile.gettempdir())
+DATA_DIR = TMP_DIR if ON_VERCEL else BASE_DIR / "instance"
 
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
     SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", f"sqlite:///{BASE_DIR / 'instance' / 'sandbox.db'}"
+        "DATABASE_URL", f"sqlite:///{(DATA_DIR / 'sandbox.db').as_posix()}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    UPLOAD_FOLDER = str(BASE_DIR / "uploads")
+    UPLOAD_FOLDER = str(TMP_DIR / "uploads" if ON_VERCEL else BASE_DIR / "uploads")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10MB
     ALLOWED_EXTENSIONS = {"pdf", "jpg", "jpeg", "png", "xlsx"}
     SESSION_COOKIE_HTTPONLY = True
