@@ -1,10 +1,42 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
 from ..models import User
 
 bp = Blueprint("auth", __name__)
+
+LOCAL_ADDRS = {"127.0.0.1", "::1", "localhost"}
+
+
+def demo_login_enabled():
+    """데모 빠른 로그인 사용 가능 여부.
+
+    DEMO_LOGIN=1/0 으로 강제할 수 있고, 미설정이면 디버그 모드(run.py)에서만 켠다.
+    켜져 있어도 이 PC(localhost)에서 접속한 요청만 허용한다.
+    """
+    flag = current_app.config.get("DEMO_LOGIN")
+    enabled = flag == "1" if flag in ("0", "1") else current_app.debug
+    return enabled and request.remote_addr in LOCAL_ADDRS
+
+
+def demo_users():
+    users = User.query.filter_by(is_active_flag=True).all()
+    # 관리자 먼저, 그다음 아이디 순
+    return sorted(users, key=lambda u: (not u.is_admin, u.username))
+
+
+@bp.route("/login/demo/<int:user_id>", methods=["POST"])
+def demo_login(user_id):
+    if not demo_login_enabled():
+        abort(404)
+    user = db.session.get(User, user_id)
+    if user is None or not user.is_active:
+        abort(404)
+    if current_user.is_authenticated:
+        logout_user()
+    login_user(user)
+    return redirect(url_for("main.home"))
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -22,7 +54,8 @@ def login():
                 return redirect(nxt)
             return redirect(url_for("main.home"))
         flash("아이디 또는 비밀번호가 올바르지 않습니다.", "danger")
-    return render_template("auth/login.html")
+    demo = demo_users() if demo_login_enabled() else []
+    return render_template("auth/login.html", demo_users=demo)
 
 
 @bp.route("/logout")

@@ -48,9 +48,11 @@ def create_app(config_class=Config):
     def inject_globals():
         from flask_login import current_user
         from .services.box_service import sidebar_counts
+        from .blueprints.auth import demo_login_enabled, demo_users
         if current_user.is_authenticated:
-            return {"sidebar": sidebar_counts(current_user)}
-        return {"sidebar": {}}
+            return {"sidebar": sidebar_counts(current_user),
+                    "demo_switch": demo_users() if demo_login_enabled() else []}
+        return {"sidebar": {}, "demo_switch": []}
 
     @app.errorhandler(403)
     def forbidden(_e):

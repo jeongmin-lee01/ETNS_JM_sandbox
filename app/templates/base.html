@@ -41,6 +41,15 @@
       <ul class="dropdown-menu dropdown-menu-end">
         <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key"></i> 비밀번호 변경</a></li>
         <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i> 로그아웃</a></li>
+        {% if demo_switch %}
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header"><i class="bi bi-lightning-charge-fill text-warning"></i> 데모 계정 전환</h6></li>
+        {% for u in demo_switch if u.id != current_user.id %}
+        <li><form method="post" action="{{ url_for('auth.demo_login', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="dropdown-item small">{{ '관리자' if u.is_admin else '교육자' }} · {{ u.display_name }}</button></form></li>
+        {% endfor %}
+        {% endif %}
       </ul>
     </div>
   </div>
