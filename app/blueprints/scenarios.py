@@ -1,8 +1,10 @@
+import json
+
 from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import Cycle, Document, Scenario, ScenarioAttempt
+from ..models import Cycle, CycleTemplate, Document, Scenario, ScenarioAttempt
 from . import employee_required
 
 bp = Blueprint("scenarios", __name__)
@@ -19,6 +21,20 @@ def _cycle_lock_map(cycle, attempts):
     return locked
 
 
+def _cycle_step_hints(cycle):
+    """사이클 템플릿의 day_hint를 cycle_order → 문자열로 매핑."""
+    if not cycle.template_code:
+        return {}
+    tpl = CycleTemplate.query.filter_by(code=cycle.template_code).first()
+    if not tpl:
+        return {}
+    try:
+        steps = json.loads(tpl.steps_json or "[]")
+    except (TypeError, ValueError):
+        return {}
+    return {step.get("order"): step.get("day_hint", "") for step in steps if step.get("day_hint")}
+
+
 @bp.route("/scenarios")
 @employee_required
 def index():
@@ -28,8 +44,9 @@ def index():
     attempts = {a.scenario_id: a for a in ScenarioAttempt.query.filter_by(user_id=current_user.id)}
     cycles = Cycle.query.filter_by(is_active=True).order_by(Cycle.created_at.desc()).all()
     cycle_locks = {c.id: _cycle_lock_map(c, attempts) for c in cycles}
+    cycle_hints = {c.id: _cycle_step_hints(c) for c in cycles}
     return render_template("scenarios/index.html", scenarios=scenarios, attempts=attempts,
-                           cycles=cycles, cycle_locks=cycle_locks)
+                           cycles=cycles, cycle_locks=cycle_locks, cycle_hints=cycle_hints)
 
 
 @bp.route("/scenarios/<int:sid>")

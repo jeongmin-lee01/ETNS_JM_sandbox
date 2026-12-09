@@ -13,6 +13,7 @@ from ..models import (
     Cycle, CycleTemplate, Department, Document, Duty, Employee, FormTemplate, Notification,
     Position, Scenario, ScenarioAttempt, User, ValidationLog, ValidationRule,
 )
+from ..services import approval_service as apv
 from ..services import notification_service as noti
 from ..services.box_service import apply_filters
 from ..services.doc_service import parse_int
@@ -48,6 +49,28 @@ def dashboard():
                   .join(ValidationRule, ValidationRule.code == ValidationLog.rule_code)
                   .group_by(ValidationLog.rule_code, ValidationRule.name)
                   .order_by(func.count(ValidationLog.id).desc()).limit(10).all())
+    # 시나리오별 소요시간 분포: 개별 시도(교육자, 소요분) + 평균
+    scenario_times = []
+    attempt_rows = (db.session.query(Scenario, User, ScenarioAttempt.started_at, ScenarioAttempt.submitted_at)
+                    .join(ScenarioAttempt, ScenarioAttempt.scenario_id == Scenario.id)
+                    .join(User, User.id == ScenarioAttempt.user_id)
+                    .filter(ScenarioAttempt.submitted_at.isnot(None),
+                            ScenarioAttempt.started_at.isnot(None),
+                            Scenario.is_active.is_(True)).all())
+    buckets = {}
+    for sc, u, started, submitted in attempt_rows:
+        mins = (submitted - started).total_seconds() / 60
+        if mins < 0:
+            continue
+        buckets.setdefault(sc.id, {"scenario": sc, "points": []})
+        buckets[sc.id]["points"].append({"user": u, "min": round(mins)})
+    for sid, bk in buckets.items():
+        pts = bk["points"]
+        avg = round(sum(p["min"] for p in pts) / len(pts))
+        scenario_times.append({"scenario": bk["scenario"], "points": pts,
+                               "avg_min": avg, "count": len(pts)})
+    scenario_times.sort(key=lambda x: x["avg_min"], reverse=True)
+    max_scn_min = max((p["min"] for row in scenario_times for p in row["points"]), default=0)
     progress = []
     for u in users:
         attempts = ScenarioAttempt.query.filter_by(user_id=u.id).all()
@@ -65,7 +88,8 @@ def dashboard():
         })
     max_err = max((c for _, _, c in top_errors), default=0)
     return render_template("admin/dashboard.html", cards=cards, top_errors=top_errors, max_err=max_err,
-                           progress=progress)
+                           progress=progress, scenario_times=scenario_times,
+                           max_scn_min=max_scn_min)
 
 
 # ---------------------------------------------------------------- 전체 문서함
@@ -79,6 +103,44 @@ def documents():
     return render_template("boxes/list.html", box="all", box_title="전체 문서함", page=page, unread=set(),
                            forms=FormTemplate.query.all(), statuses=Document.STATUS_LABELS,
                            args=request.args, endpoint="admin.documents")
+
+
+# ---------------------------------------------------------------- 관리자 검토 대기함
+@bp.route("/review")
+@admin_required
+def review_queue():
+    page = (Document.query.filter(Document.status == Document.ADMIN_REVIEW)
+            .order_by(Document.completed_at.desc().nullslast(), Document.submitted_at.desc())
+            .paginate(page=request.args.get("page", 1, type=int),
+                      per_page=current_app.config["PER_PAGE"], error_out=False))
+    return render_template("admin/review_queue.html", page=page)
+
+
+@bp.route("/review/<int:doc_id>", methods=["POST"])
+@admin_required
+def review_action(doc_id):
+    doc = db.session.get(Document, doc_id) or abort(404)
+    actor = current_user.employee
+    if actor is None:
+        abort(403)
+    op = request.form.get("op")
+    comment = (request.form.get("comment") or "").strip()
+    try:
+        if op == "approve":
+            apv.admin_approve(doc, actor, comment or None)
+            audit(f"REVIEW_APPROVE doc={doc.id}")
+            flash("관리자 승인 처리되었습니다.", "success")
+        elif op == "reject":
+            apv.admin_reject(doc, actor, comment)
+            audit(f"REVIEW_REJECT doc={doc.id}")
+            flash("관리자 반려 처리되었습니다.", "warning")
+        else:
+            abort(400)
+        db.session.commit()
+    except apv.ApprovalError as e:
+        db.session.rollback()
+        flash(str(e), "danger")
+    return redirect(request.form.get("next") or url_for("admin.review_queue"))
 
 
 # ---------------------------------------------------------------- 결재 이력 / 통계
@@ -108,7 +170,7 @@ def histories():
         page=request.args.get("page", 1, type=int), per_page=30, error_out=False)
 
     stats = []
-    for u in User.query.order_by(User.role, User.username).all():
+    for u in User.query.filter(User.role == User.ROLE_TRAINEE).order_by(User.username).all():
         if not u.employee_id:
             continue
         docs = Document.query.filter(Document.drafter_id == u.employee_id, Document.status != Document.DRAFT)

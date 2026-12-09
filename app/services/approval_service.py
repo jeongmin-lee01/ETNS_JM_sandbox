@@ -130,15 +130,23 @@ def approve(doc, employee, comment=None, is_bot=False):
         noti.notify_employee(doc.drafter, "APPROVED_STEP",
                              f"[승인] {employee.label}님이 '{doc.title}'을(를) 승인했습니다.", noti.doc_link(doc))
     else:
-        doc.status = Document.APPROVED
-        doc.completed_at = now
-        doc.current_step = 0
-        noti.notify_employee(doc.drafter, "COMPLETED",
-                             f"[결재완료] '{doc.title}' 최종 승인되었습니다.", noti.doc_link(doc))
         attempt = doc.scenario_attempt
         if attempt:
-            attempt.status = ScenarioAttempt.COMPLETED
-            attempt.completed_at = now
+            # 시나리오 연결 문서는 봇/결재선을 통과한 뒤 관리자 수기 검토가 필요
+            doc.status = Document.ADMIN_REVIEW
+            doc.current_step = 0
+            noti.notify_employee(doc.drafter, "ADMIN_REVIEW_WAIT",
+                                 f"[검토 대기] '{doc.title}' 결재가 끝나 관리자 검토를 기다리고 있습니다.",
+                                 noti.doc_link(doc))
+            noti.notify_admins("ADMIN_REVIEW_REQUEST",
+                               f"[관리자 검토 요청] {doc.drafter.label}: '{doc.title}'",
+                               noti.doc_link(doc), dedupe_key=f"admrev-{doc.id}")
+        else:
+            doc.status = Document.APPROVED
+            doc.completed_at = now
+            doc.current_step = 0
+            noti.notify_employee(doc.drafter, "COMPLETED",
+                                 f"[결재완료] '{doc.title}' 최종 승인되었습니다.", noti.doc_link(doc))
     if not is_bot:
         run_bots(doc)
         db.session.commit()
@@ -161,6 +169,35 @@ def reject(doc, employee, comment, is_bot=False):
                          f"[반려] {employee.label}: '{doc.title}' - {comment.strip()[:80]}", noti.doc_link(doc))
     if not is_bot:
         db.session.commit()
+
+
+# ------------------------------------------------------------------ 관리자 수기 검토 (시나리오 문서)
+def admin_approve(doc, actor_employee, comment=None):
+    if doc.status != Document.ADMIN_REVIEW:
+        raise ApprovalError("관리자 검토 대기 상태의 문서만 처리할 수 있습니다.")
+    now = datetime.now()
+    doc.status = Document.APPROVED
+    doc.completed_at = now
+    _history(doc, actor_employee, "ADMIN_APPROVE", (comment or "").strip() or None)
+    attempt = doc.scenario_attempt
+    if attempt:
+        attempt.status = ScenarioAttempt.COMPLETED
+        attempt.completed_at = now
+    noti.notify_employee(doc.drafter, "COMPLETED",
+                         f"[결재완료] 관리자 검토 통과: '{doc.title}'", noti.doc_link(doc))
+    db.session.commit()
+
+
+def admin_reject(doc, actor_employee, comment):
+    if doc.status != Document.ADMIN_REVIEW:
+        raise ApprovalError("관리자 검토 대기 상태의 문서만 처리할 수 있습니다.")
+    if not comment or not comment.strip():
+        raise ApprovalError("반려 사유를 입력하세요.")
+    doc.status = Document.REJECTED
+    _history(doc, actor_employee, "ADMIN_REJECT", comment.strip())
+    noti.notify_employee(doc.drafter, "REJECTED",
+                         f"[관리자 반려] '{doc.title}' - {comment.strip()[:80]}", noti.doc_link(doc))
+    db.session.commit()
 
 
 # ------------------------------------------------------------------ 회수 / 재상신

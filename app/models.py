@@ -188,11 +188,11 @@ class ApprovalAuthority(db.Model):
 # ---------------------------------------------------------------- 문서 / 결재
 class Document(db.Model, JsonMixin):
     __tablename__ = "documents"
-    DRAFT, IN_PROGRESS, APPROVED, REJECTED, WITHDRAWN = (
-        "DRAFT", "IN_PROGRESS", "APPROVED", "REJECTED", "WITHDRAWN")
+    DRAFT, IN_PROGRESS, ADMIN_REVIEW, APPROVED, REJECTED, WITHDRAWN = (
+        "DRAFT", "IN_PROGRESS", "ADMIN_REVIEW", "APPROVED", "REJECTED", "WITHDRAWN")
     STATUS_LABELS = {
-        DRAFT: "임시저장", IN_PROGRESS: "결재진행", APPROVED: "결재완료",
-        REJECTED: "반려", WITHDRAWN: "회수",
+        DRAFT: "임시저장", IN_PROGRESS: "결재진행", ADMIN_REVIEW: "관리자 검토 대기",
+        APPROVED: "결재완료", REJECTED: "반려", WITHDRAWN: "회수",
     }
 
     id = db.Column(db.Integer, primary_key=True)
@@ -290,6 +290,7 @@ class ApprovalHistory(db.Model):
         "SUBMIT": "상신", "APPROVE": "승인", "AGREE": "합의(동의)", "REJECT": "반려",
         "DISAGREE": "합의(부동의)", "RESUBMIT": "재상신", "WITHDRAW": "회수",
         "FINAL_DELEGATE": "전결 승인",
+        "ADMIN_APPROVE": "관리자 승인", "ADMIN_REJECT": "관리자 반려",
     }
     id = db.Column(db.Integer, primary_key=True)
     document_id = db.Column(db.Integer, db.ForeignKey("documents.id"), nullable=False)

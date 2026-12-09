@@ -10,24 +10,51 @@
   <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><div class="text-muted small">평균 시나리오 점수</div><div class="num">{{ cards.avg_score }}</div></div></div></div>
 </div>
 <div class="card mb-3"><div class="card-header">교육자별 진척도</div>
-  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
-    <thead class="table-light"><tr><th>교육자</th><th>소속</th><th style="width:200px">시나리오 완료율</th><th class="text-end">평균점수</th><th class="text-end">반려</th><th class="text-end">오류</th><th></th></tr></thead>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+    <thead class="table-light"><tr><th>교육자</th><th>소속</th><th style="width:200px">시나리오 완료율</th><th class="text-end">평균점수</th><th class="text-end">반려</th><th class="text-end">오류</th></tr></thead>
     <tbody>
     {% for p in progress %}
-      <tr><td>{{ p.user.display_name }} <span class="text-muted small">{{ p.user.username }}</span></td>
+      <tr style="cursor:pointer" onclick="location.href='{{ url_for('admin.histories', user_id=p.user.id) }}'">
+        <td>{{ p.user.display_name }} <span class="text-muted small">{{ p.user.username }}</span></td>
         <td class="small">{{ p.user.employee.department.name if p.user.employee }}</td>
         <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:8px"><div class="progress-bar" style="width:{{ p.rate }}%"></div></div><span class="small">{{ p.completed }}/{{ p.total }}</span></div></td>
         <td class="text-end">{{ p.avg if p.avg is not none else '-' }}</td>
-        <td class="text-end">{{ p.rejects }}</td><td class="text-end">{{ p.errors }}</td>
-        <td><a href="{{ url_for('admin.histories', user_id=p.user.id) }}" class="small">이력</a></td></tr>
-    {% else %}<tr><td colspan="7" class="text-muted text-center py-3">교육자 계정이 없습니다.</td></tr>{% endfor %}
+        <td class="text-end">{{ p.rejects }}</td><td class="text-end">{{ p.errors }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted text-center py-3">교육자 계정이 없습니다.</td></tr>{% endfor %}
     </tbody></table></div></div>
-<div class="card"><div class="card-header">오류 유형 TOP 10</div><div class="card-body">
-  {% for code, name, cnt in top_errors %}
-    <div class="d-flex align-items-center gap-2 mb-2 small">
-      <span style="width:190px" class="text-truncate">{{ code }} {{ name }}</span>
-      <div class="flex-grow-1"><div class="bar" style="width:{{ (cnt / max_err * 100) if max_err else 0 }}%"></div></div>
-      <span style="width:40px" class="text-end">{{ cnt }}</span></div>
-  {% else %}<div class="text-muted small">아직 기록된 오류가 없습니다.</div>{% endfor %}
-</div></div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">오류 유형 TOP 10</div><div class="card-body">
+      {% for code, name, cnt in top_errors %}
+        <div class="mb-2 small d-flex align-items-center gap-2">
+          <span style="width:200px" class="text-truncate fw-semibold">{{ code }} {{ name }}</span>
+          <div class="flex-grow-1"><div class="bar" style="width:{{ (cnt / max_err * 100) if max_err else 0 }}%"></div></div>
+          <span style="width:40px" class="text-end">{{ cnt }}</span>
+        </div>
+      {% else %}<div class="text-muted small">아직 기록된 오류가 없습니다.</div>{% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">시나리오별 소요 시간 분포 <small class="text-muted">(점=교육자별 시도, 선=평균)</small></div><div class="card-body">
+      {% for row in scenario_times %}
+        <div class="mb-3 small">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold text-truncate" style="max-width:70%" title="{{ row.scenario.title }}">{{ row.scenario.title }}</span>
+            <span class="text-muted">평균 <strong class="text-body">{{ row.avg_min }}분</strong> · n={{ row.count }}</span>
+          </div>
+          <div class="strip">
+            <div class="strip-mean" style="left:{{ (row.avg_min / max_scn_min * 100) if max_scn_min else 0 }}%"></div>
+            {% for p in row.points %}
+              <div class="strip-dot" style="left:{{ (p.min / max_scn_min * 100) if max_scn_min else 0 }}%"
+                   title="{{ p.user.display_name }} · {{ p.min }}분"></div>
+            {% endfor %}
+          </div>
+          <div class="d-flex justify-content-between text-muted" style="font-size:10px">
+            <span>0분</span><span>{{ max_scn_min }}분</span>
+          </div>
+        </div>
+      {% else %}<div class="text-muted small">아직 집계된 소요 시간이 없습니다. (시나리오 상신 이력 필요)</div>{% endfor %}
+    </div></div>
+  </div>
+</div>
 {% endblock %}

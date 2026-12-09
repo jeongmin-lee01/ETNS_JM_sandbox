@@ -21,6 +21,20 @@
 </div>
 {% endif %}
 
+{% if doc.status == 'ADMIN_REVIEW' %}
+  {% if current_user.is_admin %}
+  <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center no-print">
+    <div><i class="bi bi-shield-check"></i> <strong>관리자 검토 대기</strong> — 결재선/봇을 통과한 시나리오 문서입니다. 수기 승인 또는 반려 처리하세요.</div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#adminApproveModal"><i class="bi bi-check-lg"></i> 관리자 승인</button>
+      <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#adminRejectModal"><i class="bi bi-x-lg"></i> 관리자 반려</button>
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-warning"><i class="bi bi-hourglass-split"></i> <strong>관리자 검토 대기 중</strong>입니다. 결재선과 자동 결재는 완료되었고, 관리자의 최종 확인을 기다리고 있습니다.</div>
+  {% endif %}
+{% endif %}
+
 {% if doc.status == 'REJECTED' %}
   {% set rej = doc.histories|selectattr('action', 'in', ['REJECT', 'DISAGREE'])|list %}
   <div class="alert alert-danger">
@@ -97,6 +111,31 @@
     </div></div>
   </div>
 </div>
+
+{% if doc.status == 'ADMIN_REVIEW' and current_user.is_admin %}
+<div class="modal fade" id="adminApproveModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.review_action', doc_id=doc.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="op" value="approve">
+    <input type="hidden" name="next" value="{{ request.url }}">
+    <div class="modal-header"><h5 class="modal-title">관리자 승인</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><label class="form-label">검토 의견 (선택)</label><textarea name="comment" class="form-control" rows="3" placeholder="보완 포인트 등을 남길 수 있습니다."></textarea></div>
+    <div class="modal-footer"><button class="btn btn-success">승인</button></div>
+  </form></div></div></div>
+<div class="modal fade" id="adminRejectModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.review_action', doc_id=doc.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="op" value="reject">
+    <input type="hidden" name="next" value="{{ request.url }}">
+    <div class="modal-header"><h5 class="modal-title">관리자 반려</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <label class="form-label">반려 사유 <span class="text-danger">*</span></label>
+      <textarea name="comment" class="form-control" rows="6" required placeholder="기안자가 수정해야 할 내용을 구체적으로 작성하세요."></textarea>
+      <div class="form-text">관리자 반려 시 문서 상태가 반려로 바뀌며 기안자가 재상신할 수 있습니다.</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-danger">반려</button></div>
+  </form></div></div></div>
+{% endif %}
 
 {% if is_my_turn %}
 <div class="modal fade" id="approveModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">

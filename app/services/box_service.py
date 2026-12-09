@@ -33,10 +33,12 @@ def box_query(box, employee):
         q = q.filter(Document.status == Document.IN_PROGRESS,
                      Document.id.in_(_my_line_doc_ids(emp_id, statuses=[ApprovalLine.PENDING])))
     elif box == "progress":
-        q = q.filter(Document.status == Document.IN_PROGRESS, or_(
-            Document.drafter_id == emp_id,
-            Document.id.in_(_my_line_doc_ids(emp_id, [ApprovalLine.APPROVAL, ApprovalLine.AGREEMENT],
-                                             [ApprovalLine.APPROVED]))))
+        q = q.filter(or_(
+            db.and_(Document.status == Document.IN_PROGRESS, or_(
+                Document.drafter_id == emp_id,
+                Document.id.in_(_my_line_doc_ids(emp_id, [ApprovalLine.APPROVAL, ApprovalLine.AGREEMENT],
+                                                 [ApprovalLine.APPROVED])))),
+            db.and_(Document.status == Document.ADMIN_REVIEW, Document.drafter_id == emp_id)))
     elif box == "drafted":
         q = q.filter(Document.drafter_id == emp_id, Document.status != Document.DRAFT)
     elif box == "completed":
@@ -96,6 +98,8 @@ def unread_doc_ids(employee, doc_ids):
 
 def sidebar_counts(user):
     counts = {"notifications": Notification.query.filter_by(user_id=user.id, is_read=False).count()}
+    if user.is_admin:
+        counts["admin_review"] = Document.query.filter_by(status=Document.ADMIN_REVIEW).count()
     emp = user.employee
     if emp:
         counts["pending"] = box_query("pending", emp).count()

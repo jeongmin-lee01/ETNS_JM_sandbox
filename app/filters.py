@@ -19,8 +19,8 @@ def dt(value, fmt="%Y-%m-%d %H:%M"):
 
 
 STATUS_BADGES = {
-    "DRAFT": "secondary", "IN_PROGRESS": "primary", "APPROVED": "success",
-    "REJECTED": "danger", "WITHDRAWN": "warning",
+    "DRAFT": "secondary", "IN_PROGRESS": "primary", "ADMIN_REVIEW": "warning",
+    "APPROVED": "success", "REJECTED": "danger", "WITHDRAWN": "warning",
     "WAITING": "light", "PENDING": "primary", "SKIPPED": "secondary", "REF": "info",
 }
 

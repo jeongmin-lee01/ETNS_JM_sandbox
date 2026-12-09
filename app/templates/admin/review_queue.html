@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_doc_rows.html" import doc_table %}
+{% block title %}관리자 검토 대기함{% endblock %}
+{% block content %}
+<div class="page-title">관리자 검토 대기함 <small class="text-muted fs-6">봇과 결재선을 통과한 시나리오 문서를 관리자가 수기로 승인/반려합니다</small></div>
+<div class="card">
+  <div class="card-header">검토 대기 문서 <small class="text-muted">({{ page.total }}건)</small></div>
+  {{ doc_table(page.items, empty="검토 대기 중인 문서가 없습니다.") }}
+  {% if page.pages > 1 %}
+  <div class="card-footer"><ul class="pagination pagination-sm mb-0 justify-content-center">
+    {% for p in page.iter_pages() %}{% if p %}
+      <li class="page-item {% if p == page.page %}active{% endif %}">
+        <a class="page-link" href="{{ url_for('admin.review_queue', page=p) }}">{{ p }}</a></li>
+    {% endif %}{% endfor %}
+  </ul></div>
+  {% endif %}
+</div>
+{% endblock %}

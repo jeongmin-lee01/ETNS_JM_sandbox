@@ -154,6 +154,12 @@ button, input, select, textarea, .btn, .form-control, .form-select, .tooltip, .p
 .timeline .dot.REJECT, .timeline .dot.DISAGREE { background: #dc3545; }
 .timeline .dot.WITHDRAW { background: #ffc107; }
 .bar { height: 10px; background: var(--gw-primary); border-radius: 4px; }
+.bar.bar-time { background: #6c757d; }
+.cycle-card { border-left: 4px solid var(--gw-primary); }
+.strip { position: relative; height: 22px; background: #f1f3f5; border-radius: 11px; overflow: visible; }
+.strip-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--gw-primary); transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.strip-mean { position: absolute; top: 2px; bottom: 2px; width: 2px; background: #212529; transform: translateX(-50%); z-index: 1; }
 .stat-card .num { font-size: 1.8rem; font-weight: 700; color: var(--gw-primary); }
 pre.pre-wrap { white-space: pre-wrap; font-family: inherit; margin: 0; }
 

@@ -2,12 +2,11 @@
 {% block title %}결재 이력 · 통계{% endblock %}
 {% block content %}
 <div class="page-title">결재 이력 · 통계</div>
-<div class="card mb-3"><div class="card-header">사용자별 통계</div>
+<div class="card mb-3"><div class="card-header">교육자별 통계</div>
   <div class="table-responsive"><table class="table table-sm mb-0">
-    <thead class="table-light"><tr><th>사용자</th><th>구분</th><th class="text-end">상신 문서</th><th class="text-end">반려 횟수</th><th class="text-end">반려율</th><th class="text-end">결재 처리</th><th class="text-end">평균 처리시간</th></tr></thead>
+    <thead class="table-light"><tr><th>교육자</th><th class="text-end">상신 문서</th><th class="text-end">반려 횟수</th><th class="text-end">반려율</th><th class="text-end">결재 처리</th><th class="text-end">평균 처리시간</th></tr></thead>
     <tbody>{% for s in stats %}
       <tr><td><a href="{{ url_for('admin.histories', user_id=s.user.id) }}">{{ s.user.display_name }}</a> <span class="text-muted small">{{ s.user.username }}</span></td>
-        <td>{{ '관리자' if s.user.is_admin else '교육자' }}</td>
         <td class="text-end">{{ s.submitted }}</td><td class="text-end">{{ s.rejected }}</td><td class="text-end">{{ s.reject_rate }}%</td>
         <td class="text-end">{{ s.approved_count }}</td><td class="text-end">{{ s.avg_hours ~ '시간' if s.avg_hours is not none else '-' }}</td></tr>
     {% endfor %}</tbody></table></div></div>
