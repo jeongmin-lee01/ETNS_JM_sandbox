@@ -2,6 +2,47 @@
 {% block title %}실습 시나리오{% endblock %}
 {% block content %}
 <div class="page-title">실습 시나리오 <small class="text-muted fs-6">실제 업무 상황을 문서로 처리해 보세요</small></div>
+
+{% if cycles %}
+<div class="mb-4">
+  <h5 class="mb-3"><i class="bi bi-calendar-range text-primary"></i> 업무 사이클 <small class="text-muted">단계별 순차 과제</small></h5>
+  {% for c in cycles %}
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong>{{ c.name }}</strong>
+        <small class="text-muted">{{ c.scenarios|length }}단계</small>
+      </div>
+      <div class="card-body pb-2 small text-muted">{{ c.description }}</div>
+      <ul class="list-group list-group-flush">
+        {% for s in c.scenarios %}{% set a = attempts.get(s.id) %}{% set locked = cycle_locks[c.id].get(s.id) %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <span class="badge text-bg-{{ 'success' if a and a.status == 'COMPLETED' else ('primary' if a else 'light border') }} me-2">
+              {{ s.cycle_order }}
+            </span>
+            {% if locked %}
+              <span class="text-muted"><i class="bi bi-lock-fill"></i> {{ s.title }}</span>
+              <small class="text-muted ms-2">이전 단계 완료 시 열람 가능</small>
+            {% else %}
+              <a href="{{ url_for('scenarios.detail', sid=s.id) }}" class="text-decoration-none">{{ s.title }}</a>
+              <span class="badge text-bg-light border ms-1">{{ s.form_template.name }}</span>
+            {% endif %}
+          </div>
+          <div>
+            {% if a and a.status == 'COMPLETED' %}<span class="badge text-bg-success">완료{% if a.score is not none %} · {{ a.score }}점{% endif %}</span>
+            {% elif a %}<span class="badge text-bg-primary">{{ a.status_label }}</span>
+            {% elif locked %}<span class="badge text-bg-light border"><i class="bi bi-lock"></i> 잠김</span>
+            {% else %}<span class="badge text-bg-light border">미시작</span>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h5 class="mb-3"><i class="bi bi-journal-check"></i> 단일 시나리오</h5>
 <div class="row g-3">
 {% for s in scenarios %}{% set a = attempts.get(s.id) %}
   <div class="col-md-6 col-xl-4">
@@ -20,6 +61,6 @@
       <div class="card-footer bg-white"><a href="{{ url_for('scenarios.detail', sid=s.id) }}" class="btn btn-sm btn-outline-primary w-100">{{ '이어서 하기' if a else '시나리오 보기' }}</a></div>
     </div>
   </div>
-{% else %}<p class="text-muted">등록된 시나리오가 없습니다.</p>{% endfor %}
+{% else %}<p class="text-muted">등록된 단일 시나리오가 없습니다.</p>{% endfor %}
 </div>
 {% endblock %}

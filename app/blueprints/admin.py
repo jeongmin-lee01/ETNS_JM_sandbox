@@ -10,8 +10,8 @@ from sqlalchemy import func
 from ..extensions import db
 from ..models import (
     AccountCode, AdminAuditLog, ApprovalAuthority, ApprovalHistory, ApprovalLine, Attachment,
-    Department, Document, Duty, Employee, FormTemplate, Notification, Position, Scenario,
-    ScenarioAttempt, User, ValidationLog, ValidationRule,
+    Cycle, CycleTemplate, Department, Document, Duty, Employee, FormTemplate, Notification,
+    Position, Scenario, ScenarioAttempt, User, ValidationLog, ValidationRule,
 )
 from ..services import notification_service as noti
 from ..services.box_service import apply_filters, box_query
@@ -381,6 +381,84 @@ def scenario_edit(sid=None):
         return redirect(url_for("admin.scenarios"))
     return render_template("admin/scenario_edit.html", s=s, forms=FormTemplate.query.all(),
                            criteria_text=json.dumps(s.criteria, ensure_ascii=False, indent=2))
+
+
+# ---------------------------------------------------------------- 사이클 (CYC-01)
+@bp.route("/cycles")
+@admin_required
+def cycles():
+    items = Cycle.query.order_by(Cycle.created_at.desc()).all()
+    return render_template("admin/cycles.html", cycles=items,
+                           templates=CycleTemplate.query.order_by(CycleTemplate.name).all())
+
+
+@bp.route("/cycles/new", methods=["GET", "POST"])
+@admin_required
+def cycle_new():
+    tpl_code = request.args.get("template") or request.form.get("template_code")
+    tpl = CycleTemplate.query.filter_by(code=tpl_code).first() if tpl_code else None
+
+    if request.method == "POST" and tpl:
+        try:
+            cycle = Cycle(name=request.form["name"].strip(),
+                          description=request.form.get("description", "").strip(),
+                          template_code=tpl.code, is_active=bool(request.form.get("is_active", "on")))
+            db.session.add(cycle)
+            db.session.flush()
+
+            form_cache = {f.code: f for f in FormTemplate.query.all()}
+            base_sort = (db.session.query(func.max(Scenario.sort_order)).scalar() or 0)
+            for idx, step in enumerate(tpl.steps, start=1):
+                form = form_cache.get(request.form.get(f"form_{idx}") or step.get("form_code"))
+                if not form:
+                    continue
+                s = Scenario(
+                    title=request.form.get(f"title_{idx}", "").strip() or step.get("title", ""),
+                    difficulty=request.form.get(f"difficulty_{idx}") or step.get("difficulty", "초급"),
+                    description=request.form.get(f"description_{idx}", "").strip()
+                               or step.get("description_template", ""),
+                    form_template_id=form.id,
+                    learning_points=request.form.get(f"learning_{idx}", "").strip()
+                                     or step.get("learning_points", ""),
+                    answer_criteria=json.dumps(step.get("criteria", {}), ensure_ascii=False),
+                    sort_order=base_sort + idx,
+                    cycle_id=cycle.id, cycle_order=step.get("order", idx),
+                    is_active=True,
+                )
+                db.session.add(s)
+            audit(f"사이클 등록: {cycle.name} ({tpl.code})")
+            db.session.commit()
+            flash("사이클을 등록했습니다.", "success")
+            return redirect(url_for("admin.cycle_detail", cid=cycle.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f"저장에 실패했습니다: {e}", "danger")
+
+    return render_template("admin/cycle_new.html", tpl=tpl,
+                           templates=CycleTemplate.query.order_by(CycleTemplate.name).all(),
+                           forms=FormTemplate.query.filter_by(is_active=True).all())
+
+
+@bp.route("/cycles/<int:cid>", methods=["GET", "POST"])
+@admin_required
+def cycle_detail(cid):
+    cycle = db.session.get(Cycle, cid) or abort(404)
+    if request.method == "POST":
+        op = request.form.get("op")
+        if op == "toggle":
+            cycle.is_active = not cycle.is_active
+            audit(f"사이클 {'사용' if cycle.is_active else '중지'}: {cycle.name}")
+        elif op == "delete":
+            Scenario.query.filter_by(cycle_id=cycle.id).update({"cycle_id": None, "cycle_order": 0})
+            audit(f"사이클 삭제: {cycle.name}")
+            db.session.delete(cycle)
+            db.session.commit()
+            flash("사이클을 삭제했습니다.", "success")
+            return redirect(url_for("admin.cycles"))
+        db.session.commit()
+        flash("저장되었습니다.", "success")
+        return redirect(url_for("admin.cycle_detail", cid=cid))
+    return render_template("admin/cycle_detail.html", cycle=cycle)
 
 
 # ---------------------------------------------------------------- 계정 관리

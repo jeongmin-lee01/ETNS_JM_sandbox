@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}사이클 등록{% endblock %}
+{% block content %}
+<div class="page-title">사이클 등록 <small class="text-muted fs-6">템플릿 기반 작성</small></div>
+
+{% if not tpl %}
+  <div class="card">
+    <div class="card-header">1단계 · 템플릿 선택</div>
+    <div class="list-group list-group-flush">
+      {% for t in templates %}
+        <a href="{{ url_for('admin.cycle_new', template=t.code) }}" class="list-group-item list-group-item-action">
+          <div class="fw-semibold">{{ t.name }} <span class="badge text-bg-light border ms-1">{{ t.steps|length }}단계</span></div>
+          <div class="small text-muted">{{ t.description }}</div>
+        </a>
+      {% else %}
+        <div class="list-group-item text-muted">사용 가능한 템플릿이 없습니다. 시드 데이터를 확인하세요.</div>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="template_code" value="{{ tpl.code }}">
+
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <span>2단계 · 사이클 정보</span>
+        <a href="{{ url_for('admin.cycle_new') }}" class="small">← 템플릿 다시 선택</a>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-info small mb-3"><i class="bi bi-info-circle"></i> 템플릿: <strong>{{ tpl.name }}</strong> · {{ tpl.description }}</div>
+        <div class="row g-2">
+          <div class="col-md-8">
+            <label class="form-label small">사이클 이름</label>
+            <input name="name" class="form-control" required value="{{ tpl.name }} ({{ '2026년 12월' }})">
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_active" id="is_active" checked>
+              <label class="form-check-label" for="is_active">바로 사용</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small">설명</label>
+            <textarea name="description" class="form-control" rows="2">{{ tpl.description }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">3단계 · 단계 편집 <small class="text-muted">기본값을 그대로 쓰거나 필요한 부분만 수정하세요</small></div>
+      <div class="accordion" id="steps">
+        {% for step in tpl.steps %}{% set i = loop.index %}
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#step{{ i }}">
+              <span class="badge text-bg-primary me-2">{{ step.order }}</span>
+              <strong>{{ step.title }}</strong>
+              <span class="ms-2 small text-muted">· {{ step.day_hint }}</span>
+            </button>
+          </h2>
+          <div id="step{{ i }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}">
+            <div class="accordion-body">
+              <div class="row g-2">
+                <div class="col-md-8">
+                  <label class="form-label small">단계 제목</label>
+                  <input name="title_{{ i }}" class="form-control" value="{{ step.title }}">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label small">난이도</label>
+                  <select name="difficulty_{{ i }}" class="form-select">
+                    {% for lv in ['초급','중급','고급'] %}
+                      <option value="{{ lv }}" {% if step.difficulty == lv %}selected{% endif %}>{{ lv }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label small">문서 양식</label>
+                  <select name="form_{{ i }}" class="form-select">
+                    {% for f in forms %}
+                      <option value="{{ f.code }}" {% if step.form_code == f.code %}selected{% endif %}>{{ f.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small">배경 설명 (교육자에게 보일 내용)</label>
+                  <textarea name="description_{{ i }}" class="form-control" rows="3">{{ step.description_template }}</textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small">학습 포인트</label>
+                  <input name="learning_{{ i }}" class="form-control" value="{{ step.learning_points }}">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mb-5">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> 사이클 등록</button>
+      <a href="{{ url_for('admin.cycles') }}" class="btn btn-outline-secondary">취소</a>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ cycle.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-0">{{ cycle.name }}
+      <span class="badge text-bg-{{ 'primary' if cycle.is_active else 'secondary' }} fs-6">{{ '사용' if cycle.is_active else '중지' }}</span>
+    </div>
+    <div class="small text-muted">등록일 {{ cycle.created_at|dt }} · 템플릿 {{ cycle.template_code }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="post" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="op" value="toggle">
+      <button class="btn btn-sm btn-outline-secondary">{{ '중지' if cycle.is_active else '사용' }}</button>
+    </form>
+    <form method="post" class="d-inline" onsubmit="return confirm('사이클을 삭제하면 포함된 시나리오의 묶음 연결이 끊어집니다. 계속할까요?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="op" value="delete">
+      <button class="btn btn-sm btn-outline-danger">삭제</button>
+    </form>
+    <a href="{{ url_for('admin.cycles') }}" class="btn btn-sm btn-light">목록</a>
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body small text-muted">{{ cycle.description }}</div></div>
+
+<div class="card">
+  <div class="card-header">단계 목록</div>
+  <table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>#</th><th>제목</th><th>난이도</th><th>양식</th><th>학습 포인트</th><th>사용</th><th></th></tr></thead>
+    <tbody>
+      {% for s in cycle.scenarios %}
+        <tr>
+          <td>{{ s.cycle_order }}</td>
+          <td>{{ s.title }}</td>
+          <td>{{ s.difficulty }}</td>
+          <td>{{ s.form_template.name }}</td>
+          <td class="small text-muted">{{ s.learning_points }}</td>
+          <td>{{ '사용' if s.is_active else '중지' }}</td>
+          <td><a href="{{ url_for('admin.scenario_edit', sid=s.id) }}" class="btn btn-sm btn-outline-primary">편집</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-muted">단계가 없습니다.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

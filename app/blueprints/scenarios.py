@@ -1,25 +1,47 @@
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import Document, Scenario, ScenarioAttempt
+from ..models import Cycle, Document, Scenario, ScenarioAttempt
 from . import employee_required
 
 bp = Blueprint("scenarios", __name__)
 
 
+def _cycle_lock_map(cycle, attempts):
+    """사이클 단계별 잠금 여부. 이전 단계가 COMPLETED여야 다음 단계가 열린다."""
+    locked = {}
+    prev_done = True
+    for s in cycle.scenarios:
+        locked[s.id] = not prev_done
+        a = attempts.get(s.id)
+        prev_done = bool(a and a.status == ScenarioAttempt.COMPLETED)
+    return locked
+
+
 @bp.route("/scenarios")
 @employee_required
 def index():
-    scenarios = Scenario.query.filter_by(is_active=True).order_by(Scenario.sort_order).all()
+    scenarios = (Scenario.query.filter_by(is_active=True)
+                 .filter(Scenario.cycle_id.is_(None))
+                 .order_by(Scenario.sort_order).all())
     attempts = {a.scenario_id: a for a in ScenarioAttempt.query.filter_by(user_id=current_user.id)}
-    return render_template("scenarios/index.html", scenarios=scenarios, attempts=attempts)
+    cycles = Cycle.query.filter_by(is_active=True).order_by(Cycle.created_at.desc()).all()
+    cycle_locks = {c.id: _cycle_lock_map(c, attempts) for c in cycles}
+    return render_template("scenarios/index.html", scenarios=scenarios, attempts=attempts,
+                           cycles=cycles, cycle_locks=cycle_locks)
 
 
 @bp.route("/scenarios/<int:sid>")
 @employee_required
 def detail(sid):
     scenario = Scenario.query.filter_by(id=sid, is_active=True).first_or_404()
+    if scenario.cycle_id:
+        attempts = {a.scenario_id: a for a in ScenarioAttempt.query.filter_by(user_id=current_user.id)}
+        locks = _cycle_lock_map(scenario.cycle, attempts)
+        if locks.get(scenario.id):
+            flash("이전 단계를 완료한 뒤 이 단계를 시작할 수 있습니다.", "warning")
+            return redirect(url_for("scenarios.index"))
     attempt = ScenarioAttempt.query.filter_by(scenario_id=sid, user_id=current_user.id).first()
     return render_template("scenarios/detail.html", scenario=scenario, attempt=attempt)
 
@@ -28,6 +50,11 @@ def detail(sid):
 @employee_required
 def start(sid):
     scenario = Scenario.query.filter_by(id=sid, is_active=True).first_or_404()
+    if scenario.cycle_id:
+        attempts = {a.scenario_id: a for a in ScenarioAttempt.query.filter_by(user_id=current_user.id)}
+        if _cycle_lock_map(scenario.cycle, attempts).get(scenario.id):
+            flash("이전 단계를 완료한 뒤 이 단계를 시작할 수 있습니다.", "warning")
+            return redirect(url_for("scenarios.index"))
     attempt = ScenarioAttempt.query.filter_by(scenario_id=sid, user_id=current_user.id).first()
     if attempt is None:
         attempt = ScenarioAttempt(scenario_id=sid, user_id=current_user.id)
