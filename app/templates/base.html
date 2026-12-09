@@ -19,7 +19,7 @@
   <span class="brand-tag d-none d-sm-inline">전자결재 실습 그룹웨어</span>
   {% if public_demo %}<span class="badge rounded-pill ms-2 d-none d-md-inline" style="background:var(--gw-primary)" title="설정·계정 변경은 막혀 있습니다">공개 데모</span>{% endif %}
   <div class="ms-auto d-flex align-items-center gap-2">
-    {% if current_user.employee %}<a class="hd-icon hd-icon-primary" href="{{ url_for('documents.new') }}" title="결재문서 작성" aria-label="결재문서 작성"><i class="bi bi-pencil-fill"></i></a>{% endif %}
+    {% if current_user.employee and not current_user.is_admin %}<a class="hd-icon hd-icon-primary" href="{{ url_for('documents.new') }}" title="결재문서 작성" aria-label="결재문서 작성"><i class="bi bi-pencil-fill"></i></a>{% endif %}
     <div class="dropdown">
       <button class="hd-icon hd-icon-gray position-relative" data-bs-toggle="dropdown" id="notiBtn" aria-label="알림">
         <i class="bi bi-bell-fill"></i>
@@ -71,12 +71,10 @@
     {% else %}
       <a class="nav-link nav-top {% if ep == 'main.home' %}active{% endif %}" href="{{ url_for('main.home') }}"><i class="bi bi-house-door-fill"></i> 홈</a>
     {% endif %}
-    {% if current_user.employee %}
+    {% if current_user.employee and not current_user.is_admin %}
       <a class="btn btn-primary w-100 my-2" href="{{ url_for('documents.new') }}"><i class="bi bi-pencil-square"></i> 새 문서 작성</a>
-      {% if not current_user.is_admin %}
       {{ nav('main.my_report', '내 할 일', 'card-checklist', (sidebar.rejected or 0) + (sidebar.error_drafts or 0)) }}
-      {% endif %}
-      <div class="nav-section">{% if current_user.is_admin %}내 문서함{% else %}문서함{% endif %}</div>
+      <div class="nav-section">문서함</div>
       {{ nav('boxes.box', '결재 대기함', 'inbox', sidebar.pending, box='pending') }}
       {{ nav('boxes.box', '결재 진행함', 'arrow-repeat', box='progress') }}
       {{ nav('boxes.box', '기안함', 'send', box='drafted') }}

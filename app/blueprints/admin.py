@@ -14,7 +14,7 @@ from ..models import (
     Position, Scenario, ScenarioAttempt, User, ValidationLog, ValidationRule,
 )
 from ..services import notification_service as noti
-from ..services.box_service import apply_filters, box_query
+from ..services.box_service import apply_filters
 from ..services.doc_service import parse_int
 from . import admin_required
 
@@ -63,12 +63,9 @@ def dashboard():
             "avg": round(sum(scores) / len(scores)) if scores else None,
             "rejects": rejects, "errors": errors,
         })
-    my_noti = (Notification.query.filter_by(user_id=current_user.id)
-               .order_by(Notification.created_at.desc()).limit(8).all())
-    pending = box_query("pending", current_user.employee).all() if current_user.employee else []
     max_err = max((c for _, _, c in top_errors), default=0)
     return render_template("admin/dashboard.html", cards=cards, top_errors=top_errors, max_err=max_err,
-                           progress=progress, my_noti=my_noti, pending=pending)
+                           progress=progress)
 
 
 # ---------------------------------------------------------------- 전체 문서함
