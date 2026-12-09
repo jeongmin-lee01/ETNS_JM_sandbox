@@ -348,12 +348,44 @@ class Scenario(db.Model, JsonMixin):
     time_limit_min = db.Column(db.Integer, default=30)
     is_active = db.Column(db.Boolean, default=True)
     sort_order = db.Column(db.Integer, default=0)
+    cycle_id = db.Column(db.Integer, db.ForeignKey("cycles.id"))
+    cycle_order = db.Column(db.Integer, default=0)
 
     form_template = db.relationship("FormTemplate")
+    cycle = db.relationship("Cycle", back_populates="scenarios")
 
     @property
     def criteria(self):
         return self._load(self.answer_criteria, {})
+
+
+# ---------------------------------------------------------------- 사이클 (CYC-01)
+class CycleTemplate(db.Model, JsonMixin):
+    """관리자가 사이클 시나리오를 작성할 때 뼈대로 사용하는 템플릿."""
+    __tablename__ = "cycle_templates"
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(30), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, default="")
+    steps_json = db.Column(db.Text, default="[]")
+
+    @property
+    def steps(self):
+        return self._load(self.steps_json, [])
+
+
+class Cycle(db.Model):
+    """관리자가 등록한 사이클. 여러 시나리오를 묶는다."""
+    __tablename__ = "cycles"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, default="")
+    template_code = db.Column(db.String(30))
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=now)
+
+    scenarios = db.relationship(
+        "Scenario", order_by="Scenario.cycle_order", back_populates="cycle")
 
 
 class ScenarioAttempt(db.Model, JsonMixin):

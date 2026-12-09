@@ -8,7 +8,7 @@ import json
 
 from app.extensions import db
 from app.models import (
-    AccountCode, ApprovalAuthority, Company, Department, Duty, Employee,
+    AccountCode, ApprovalAuthority, Company, CycleTemplate, Department, Duty, Employee,
     FormTemplate, Position, Scenario, User, ValidationRule,
 )
 
@@ -122,6 +122,65 @@ FORMS = [
             ],
         },
     },
+    # ---- EXT-01: HR 문서군 (복리후생 영역) -------------------------------
+    {
+        "code": "CONDOLENCE", "name": "경조금 신청서", "type_code": "CND",
+        "description": "경조사 발생 시 회사 지원금을 신청하는 문서 (증빙 첨부 필수)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "amount"},
+            "fields": [
+                {"name": "event_type", "label": "경조 유형", "type": "select", "required": True,
+                 "options": ["결혼", "출산", "장례", "회갑", "기타"]},
+                {"name": "event_date", "label": "경조일", "type": "date", "required": True},
+                {"name": "relation", "label": "대상자 관계", "type": "select", "required": True,
+                 "options": ["본인", "배우자", "자녀", "부모", "조부모", "형제자매", "기타"]},
+                {"name": "target_name", "label": "대상자 이름", "type": "text", "required": True},
+                {"name": "amount", "label": "신청 금액(원)", "type": "number", "required": True,
+                 "help": "회사 경조 규정에 따른 지원 금액을 입력하세요."},
+                {"name": "note", "label": "비고", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
+    {
+        "code": "MEDICAL", "name": "의료비 청구서", "type_code": "MED",
+        "description": "임직원 본인 또는 가족 의료비 지원 신청서 (영수증·진료내역서 첨부)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "total"},
+            "fields": [
+                {"name": "treat_date", "label": "진료일", "type": "date", "required": True},
+                {"name": "patient", "label": "환자명", "type": "text", "required": True},
+                {"name": "relation", "label": "관계", "type": "select", "required": True,
+                 "options": ["본인", "배우자", "자녀", "부모"]},
+                {"name": "hospital", "label": "병원명", "type": "text", "required": True},
+                {"name": "treat_kind", "label": "진료 구분", "type": "select", "required": True,
+                 "options": ["외래", "입원", "약제", "건강검진", "기타"]},
+                {"name": "total", "label": "청구 금액(원)", "type": "number", "required": True},
+                {"name": "note", "label": "비고 (상세 내역)", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
+    {
+        "code": "TUITION", "name": "학자금 신청서", "type_code": "TUI",
+        "description": "임직원 본인 또는 자녀 학자금 지원 신청서 (재학증명서·납입증명서 첨부)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "amount"},
+            "fields": [
+                {"name": "semester", "label": "학기", "type": "select", "required": True,
+                 "options": ["2026년 1학기", "2026년 2학기", "2027년 1학기", "2027년 2학기"]},
+                {"name": "student", "label": "학생명", "type": "text", "required": True},
+                {"name": "relation", "label": "관계", "type": "select", "required": True,
+                 "options": ["본인", "자녀"]},
+                {"name": "school_level", "label": "학교 구분", "type": "select", "required": True,
+                 "options": ["초등학교", "중학교", "고등학교", "대학교", "대학원"]},
+                {"name": "school", "label": "학교명", "type": "text", "required": True},
+                {"name": "amount", "label": "납입금액(원)", "type": "number", "required": True},
+                {"name": "note", "label": "비고", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
 ]
 
 # (양식, 최소, 최대(미만), 최종결재 직책, 합의부서코드)
@@ -135,6 +194,12 @@ AUTHORITIES = [
     ("VOUCHER", 0, 5_000_000, "팀장", "FIN"),
     ("VOUCHER", 5_000_000, 50_000_000, "본부장", "FIN"),
     ("VOUCHER", 50_000_000, None, "대표", "FIN"),
+    # EXT-01: HR 문서군 결재 권한 (인사팀 합의)
+    ("CONDOLENCE", 0, None, "팀장", "HR"),
+    ("MEDICAL", 0, 500_000, "팀장", "HR"),
+    ("MEDICAL", 500_000, None, "본부장", "HR"),
+    ("TUITION", 0, 2_000_000, "팀장", "HR"),
+    ("TUITION", 2_000_000, None, "본부장", "HR"),
 ]
 
 VALIDATION_RULES = [
@@ -152,6 +217,50 @@ VALIDATION_RULES = [
     ("VAL-12", "첨부파일 누락", "ERROR", "증빙 첨부파일이 필요한 문서입니다."),
     ("VAL-13", "합의 부서 누락", "ERROR", "해당 금액은 지정 부서의 합의가 필요합니다."),
 ]
+
+CYCLE_TEMPLATES = [
+    {
+        "code": "MONTHLY_PAYROLL",
+        "name": "월간 급여 사이클",
+        "description": (
+            "4대보험 관리 → 예수금 대장 → 급여 작업 → 원천세 신고 순서의 월 단위 업무 흐름을 "
+            "실습하기 위한 사이클 템플릿입니다. 각 단계의 금액·대상 부서 등 구체적인 값은 "
+            "관리자가 교육 상황에 맞게 수정하세요."
+        ),
+        "steps": [
+            {"order": 1, "day_hint": "15일 전", "title": "4대보험 자격 신고 품의",
+             "form_code": "PROPOSAL", "difficulty": "초급",
+             "description_template": (
+                 "이번 달 입/퇴사자의 4대보험 자격 변동 사항을 정리해 공단에 신고하는 품의서를 올리세요. "
+                 "(인원·금액 등 구체 수치는 관리자가 수정)"
+             ),
+             "learning_points": "자격 취득/상실 구분, 공단 신고 마감일(15일) 인식",
+             "criteria": {"title_keywords": ["4대보험"]}},
+            {"order": 2, "day_hint": "16~19일", "title": "예수금 대장 작성 품의",
+             "form_code": "PROPOSAL", "difficulty": "초급",
+             "description_template": (
+                 "4대보험 고지 내역을 확인하고 예수금 대장을 작성·보고하는 품의를 올리세요."
+             ),
+             "learning_points": "예수금 개념, 고지 내역 검증",
+             "criteria": {"title_keywords": ["예수금"]}},
+            {"order": 3, "day_hint": "25일", "title": "급여 지급 지출결의",
+             "form_code": "EXPENSE", "difficulty": "중급",
+             "description_template": (
+                 "이번 달 급여 이체 내역을 지출결의서로 올리세요. 계좌이체·세금계산서 증빙 기준에 유의."
+             ),
+             "learning_points": "급여 계정 처리, 이체 리스트 확정",
+             "criteria": {"field_equals": {"payment_method": "계좌이체"}}},
+            {"order": 4, "day_hint": "익월 10일", "title": "원천세 신고 품의",
+             "form_code": "PROPOSAL", "difficulty": "중급",
+             "description_template": (
+                 "지난 달 지급분에 대한 원천세를 홈택스로 신고·납부하는 품의를 올리세요."
+             ),
+             "learning_points": "원천세 신고마감(10일), 홈택스/위택스 구분",
+             "criteria": {"title_keywords": ["원천세"]}},
+        ],
+    },
+]
+
 
 SCENARIOS = [
     {
@@ -349,6 +458,13 @@ def seed_all():
             title=s["title"], difficulty=s["difficulty"], description=s["description"],
             form_template_id=forms[s["form"]].id, learning_points=s["learning_points"],
             answer_criteria=json.dumps(s["criteria"], ensure_ascii=False), sort_order=order,
+        ))
+
+    # CYC-01: 사이클 템플릿 시드
+    for tpl in CYCLE_TEMPLATES:
+        db.session.add(CycleTemplate(
+            code=tpl["code"], name=tpl["name"], description=tpl["description"],
+            steps_json=json.dumps(tpl["steps"], ensure_ascii=False),
         ))
 
     db.session.commit()
