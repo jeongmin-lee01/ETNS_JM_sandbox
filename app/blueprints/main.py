@@ -2,9 +2,13 @@ from flask import Blueprint, jsonify, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import Department, Notification, Scenario, ScenarioAttempt
+from ..models import (
+    ApprovalHistory, Department, Document, Notification, Scenario,
+    ScenarioAttempt, ValidationLog,
+)
 from ..services import notification_service as noti
 from ..services.box_service import box_query
+from . import employee_required
 
 bp = Blueprint("main", __name__)
 
@@ -24,6 +28,48 @@ def home():
     done = sum(1 for a in attempts.values() if a.status == ScenarioAttempt.COMPLETED)
     return render_template("main/home.html", pending=pending, progress=progress,
                            notifications=notifications, scenarios=scenarios, attempts=attempts, done=done)
+
+
+@bp.route("/my-report")
+@employee_required
+def my_report():
+    """RPT-01: 반려·오류 문서를 바로 처리할 수 있는 화면."""
+    emp = current_user.employee
+
+    rejected = (Document.query.filter_by(drafter_id=emp.id, status=Document.REJECTED)
+                .order_by(Document.updated_at.desc()).limit(30).all())
+
+    error_doc_ids = {
+        log.document_id for log in ValidationLog.query.filter_by(
+            user_id=current_user.id, level="ERROR").all()
+        if log.document_id
+    }
+    drafts_with_errors = []
+    if error_doc_ids:
+        drafts_with_errors = (Document.query.filter(
+            Document.drafter_id == emp.id,
+            Document.status == Document.DRAFT,
+            Document.id.in_(error_doc_ids),
+        ).order_by(Document.updated_at.desc()).limit(30).all())
+
+    reject_reasons = {}
+    for doc in rejected:
+        last = (ApprovalHistory.query.filter(
+            ApprovalHistory.document_id == doc.id,
+            ApprovalHistory.action.in_(["REJECT", "DISAGREE"]),
+        ).order_by(ApprovalHistory.created_at.desc()).first())
+        if last:
+            reject_reasons[doc.id] = last.comment or "(사유 미기재)"
+
+    error_summaries = {}
+    for doc in drafts_with_errors:
+        logs = (ValidationLog.query.filter_by(user_id=current_user.id, document_id=doc.id, level="ERROR")
+                .order_by(ValidationLog.created_at.desc()).limit(3).all())
+        error_summaries[doc.id] = [(log.rule_code, log.field) for log in logs]
+
+    return render_template("main/my_report.html",
+                           rejected=rejected, reject_reasons=reject_reasons,
+                           drafts_with_errors=drafts_with_errors, error_summaries=error_summaries)
 
 
 @bp.route("/org")

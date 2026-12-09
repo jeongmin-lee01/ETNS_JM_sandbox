@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import or_
 
 from ..extensions import db
-from ..models import ApprovalLine, Document, Employee, FormTemplate, Notification
+from ..models import ApprovalLine, Document, Employee, FormTemplate, Notification, ValidationLog
 
 BOXES = {
     "pending": "결재 대기함",
@@ -106,4 +106,11 @@ def sidebar_counts(user):
                               .filter(~Document.id.in_(
                                   db.session.query(Document.parent_document_id)
                                   .filter(Document.parent_document_id.isnot(None)))).count())
+        # RPT-01: 오류가 남은 임시저장 건수
+        error_doc_ids = (db.session.query(ValidationLog.document_id)
+                         .filter(ValidationLog.user_id == user.id, ValidationLog.level == "ERROR",
+                                 ValidationLog.document_id.isnot(None)))
+        counts["error_drafts"] = (Document.query.filter(
+            Document.drafter_id == emp.id, Document.status == Document.DRAFT,
+            Document.id.in_(error_doc_ids)).count())
     return counts

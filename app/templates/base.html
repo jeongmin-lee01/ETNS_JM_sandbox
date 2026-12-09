@@ -73,6 +73,9 @@
     {% endif %}
     {% if current_user.employee %}
       <a class="btn btn-primary w-100 my-2" href="{{ url_for('documents.new') }}"><i class="bi bi-pencil-square"></i> 새 문서 작성</a>
+      {% if not current_user.is_admin %}
+      {{ nav('main.my_report', '내 할 일', 'card-checklist', (sidebar.rejected or 0) + (sidebar.error_drafts or 0)) }}
+      {% endif %}
       <div class="nav-section">{% if current_user.is_admin %}내 문서함{% else %}문서함{% endif %}</div>
       {{ nav('boxes.box', '결재 대기함', 'inbox', sidebar.pending, box='pending') }}
       {{ nav('boxes.box', '결재 진행함', 'arrow-repeat', box='progress') }}

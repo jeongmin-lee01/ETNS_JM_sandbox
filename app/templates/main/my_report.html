@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}내 할 일{% endblock %}
+{% block content %}
+<div class="page-title">내 할 일</div>
+<p class="text-muted small">반려되었거나 오류가 남아 있는 문서를 한 눈에 모아 보여드립니다. 바로 처리하세요.</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-6">
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="text-muted small"><i class="bi bi-x-circle text-danger"></i> 반려된 문서</div>
+        <div class="num text-danger">{{ rejected|length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6">
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="text-muted small"><i class="bi bi-exclamation-triangle text-warning"></i> 오류가 남은 임시저장</div>
+        <div class="num text-warning">{{ drafts_with_errors|length }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-x-circle text-danger"></i> 반려된 문서</div>
+  <div class="list-group list-group-flush">
+    {% for doc in rejected %}
+    <div class="list-group-item">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div class="flex-grow-1">
+          <div class="fw-semibold">
+            <a href="{{ url_for('documents.detail', doc_id=doc.id) }}" class="text-decoration-none">
+              {{ doc.title or '(제목 없음)' }}
+            </a>
+            <span class="badge text-bg-light border ms-1">{{ doc.form_template.name }}</span>
+            {% if doc.doc_no %}<span class="text-muted small ms-1">{{ doc.doc_no }}</span>{% endif %}
+          </div>
+          {% if reject_reasons.get(doc.id) %}
+          <div class="small text-muted mt-1">
+            <i class="bi bi-chat-left-text"></i> 반려 사유: {{ reject_reasons[doc.id] }}
+          </div>
+          {% endif %}
+          <div class="small text-muted mt-1">{{ doc.updated_at|dt }}</div>
+        </div>
+        <div>
+          <form method="post" action="{{ url_for('documents.resubmit', doc_id=doc.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-primary">
+              <i class="bi bi-pencil-square"></i> 수정하러 가기
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="list-group-item text-muted small">반려된 문서가 없습니다.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-exclamation-triangle text-warning"></i> 오류가 남은 임시저장</div>
+  <div class="list-group list-group-flush">
+    {% for doc in drafts_with_errors %}
+    <div class="list-group-item">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div class="flex-grow-1">
+          <div class="fw-semibold">
+            <a href="{{ url_for('documents.edit', doc_id=doc.id) }}" class="text-decoration-none">
+              {{ doc.title or '(제목 없음)' }}
+            </a>
+            <span class="badge text-bg-light border ms-1">{{ doc.form_template.name }}</span>
+          </div>
+          {% if error_summaries.get(doc.id) %}
+          <div class="small text-muted mt-1">
+            <i class="bi bi-flag"></i> 미해결:
+            {% for code, field in error_summaries[doc.id] %}
+              <span class="badge text-bg-light border me-1">{{ code }}{% if field %} · {{ field }}{% endif %}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="small text-muted mt-1">{{ doc.updated_at|dt }}</div>
+        </div>
+        <div>
+          <a href="{{ url_for('documents.edit', doc_id=doc.id) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-pencil"></i> 작성 이어가기
+          </a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="list-group-item text-muted small">오류가 남은 임시저장 문서가 없습니다.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
