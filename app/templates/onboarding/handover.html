@@ -40,7 +40,6 @@
       <li><strong>연 1~2회 업무</strong>
         <ul>
           <li>경조금 신청서 담당 팀원 지원 ({% if forms.CONDOLENCE %}<a href="{{ url_for('documents.new', form='CONDOLENCE') }}">양식 바로가기</a>{% else %}양식 준비 중{% endif %})</li>
-          <li>신규 입사자 대상 <a href="{{ url_for('documents.new', form='EMPLOYMENT') }}">근로계약서</a> 작성 지원 (HR 합의 필수)</li>
         </ul>
       </li>
     </ol>
@@ -80,7 +79,6 @@
           ('EXPENSE', '지출결의서', 'receipt'),
           ('PROPOSAL', '품의서', 'file-earmark-text'),
           ('CONDOLENCE', '경조금 신청서', 'gift'),
-          ('EMPLOYMENT', '근로계약서', 'person-check'),
           ('NDA', '비밀유지계약서', 'shield-lock'),
           ('SERVICE', '용역계약서', 'briefcase'),
       ] %}
@@ -101,7 +99,7 @@
       <li><strong>100만원 미만 회식/소모품 지출</strong>: 팀장 전결 (합의 없음)</li>
       <li><strong>100만원 이상 ~ 1,000만원 미만 비품/접대 지출</strong>: 본부장 결재</li>
       <li><strong>500만원 이상 품의서</strong>: 본부장 결재 + 재무팀 합의</li>
-      <li><strong>모든 계약서</strong>: 총무팀(법무) 합의 필수. 근로계약서는 인사팀 합의 추가.</li>
+      <li><strong>모든 계약서</strong>: 총무팀(법무) 합의 필수.</li>
     </ul>
     <div class="alert alert-light border mt-2 small mb-0">
       작성 화면의 <strong>[추천] 버튼</strong>을 누르면 금액에 맞춰 결재선이 자동으로 구성됩니다.

@@ -78,7 +78,8 @@
       {{ nav('onboarding.quizzes', '매뉴얼 이해도 퀴즈', 'patch-question-fill') }}
       <div class="nav-section">실습 시뮬레이션</div>
       {{ nav('documents.new', '새 문서 작성', 'pencil-square') }}
-      {{ nav('onboarding.simulations', '계약서 시뮬레이션', 'file-earmark-text') }}
+      {{ nav('scenarios.index', '실습 시나리오', 'journal-check') }}
+      {{ nav('scenarios.my_results', '내 실습 결과', 'award') }}
       {{ nav('main.my_report', '내 할 일', 'card-checklist', (sidebar.rejected or 0) + (sidebar.error_drafts or 0)) }}
       {{ nav('boxes.box', '결재 대기함', 'inbox', sidebar.pending, box='pending') }}
       {{ nav('boxes.box', '결재 진행함', 'arrow-repeat', box='progress') }}
@@ -87,11 +88,6 @@
       {{ nav('boxes.box', '반려함', 'x-circle', sidebar.rejected, box='rejected') }}
       {{ nav('boxes.box', '참조함', 'eye', sidebar.reference, box='reference') }}
       {{ nav('boxes.box', '임시보관함', 'archive', sidebar.temp, box='temp') }}
-    {% endif %}
-    {% if not current_user.is_admin %}
-      <div class="nav-section">실습</div>
-      {{ nav('scenarios.index', '실습 시나리오', 'journal-check') }}
-      {{ nav('scenarios.my_results', '내 실습 결과', 'award') }}
     {% endif %}
     {% if current_user.is_admin %}
       <div class="nav-section">조회 · 통계</div>

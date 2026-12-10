@@ -3,7 +3,7 @@
 구성:
   · 회사 매뉴얼  (`/onboarding/manual`)      : 조직·결재 규정·계정과목·복리후생·계약 원칙
   · 인수인계서   (`/onboarding/handover`)    : 가상 전임자가 남긴 담당 업무 인계
-  · 시뮬레이션   (`/onboarding/simulations`) : 계약서 3종(근로/NDA/용역) 작성 실습
+  · 시뮬레이션   (`/onboarding/simulations`) : 계약서 2종(NDA/용역) 작성 실습 — 현재는 실습 시나리오 페이지로 통합
   · 매뉴얼 퀴즈  (`/onboarding/quizzes*`)    : AI 생성 4지선다 자동 채점
 
 각 기능은 **교육생 홈(`/`)**의 3박스에서 진입하므로 별도 "온보딩 홈"은 두지 않는다.
@@ -17,16 +17,15 @@ from flask_login import current_user, login_required
 from ..extensions import db
 from ..models import (
     ApprovalAuthority, Department, FormTemplate, QuizAnswer, QuizAttempt, QuizQuestion,
-    QuizSet, Scenario, ScenarioAttempt,
+    QuizSet, Scenario, ScenarioAttempt, UserMemo,
 )
 from ..services.doc_service import parse_int
 from . import employee_required
 
 bp = Blueprint("onboarding", __name__, url_prefix="/onboarding")
 
-CONTRACT_FORMS = ("EMPLOYMENT", "NDA", "SERVICE")
-HANDOVER_FORM_CODES = ("PROPOSAL", "EXPENSE", "CONDOLENCE",
-                       "EMPLOYMENT", "NDA", "SERVICE")
+CONTRACT_FORMS = ("NDA", "SERVICE")
+HANDOVER_FORM_CODES = ("PROPOSAL", "EXPENSE", "CONDOLENCE", "NDA", "SERVICE")
 
 
 def _simulations_progress():
@@ -60,9 +59,30 @@ def manual():
     authorities_by_form = {}
     for a in authorities:
         authorities_by_form.setdefault(a.form_template, []).append(a)
+    memo = UserMemo.query.filter_by(user_id=current_user.id).first()
     return render_template("onboarding/manual.html",
                            departments=departments,
-                           authorities_by_form=authorities_by_form)
+                           authorities_by_form=authorities_by_form, memo=memo)
+
+
+MEMO_MAX_LEN = 20000
+
+
+@bp.route("/memo", methods=["POST"])
+@login_required
+def memo_save():
+    """매뉴얼 페이지 개인 메모장 저장 (사용자당 1개, upsert)."""
+    content = (request.form.get("content") or "")[:MEMO_MAX_LEN]
+    memo = UserMemo.query.filter_by(user_id=current_user.id).first()
+    if memo is None:
+        memo = UserMemo(user_id=current_user.id)
+        db.session.add(memo)
+    memo.content = content
+    memo.updated_at = datetime.now()
+    db.session.commit()
+    flash("메모를 저장했습니다.", "success")
+    return redirect(url_for("onboarding.manual") + "#memo")
+
 
 
 @bp.route("/handover")
@@ -144,14 +164,5 @@ def quiz_result(aid):
 @bp.route("/simulations")
 @employee_required
 def simulations():
-    """시뮬레이션 전용 페이지 — 계약서 3종 시나리오."""
-    scenarios = (Scenario.query.join(FormTemplate)
-                 .filter(FormTemplate.code.in_(CONTRACT_FORMS),
-                         Scenario.is_active.is_(True))
-                 .order_by(FormTemplate.id, Scenario.sort_order).all())
-    attempts = {a.scenario_id: a for a in
-                ScenarioAttempt.query.filter_by(user_id=current_user.id)}
-    forms = {f.code: f for f in FormTemplate.query.filter(
-        FormTemplate.code.in_(CONTRACT_FORMS)).all()}
-    return render_template("onboarding/simulations.html",
-                           scenarios=scenarios, attempts=attempts, forms=forms)
+    """계약서 시뮬레이션은 실습 시나리오 페이지로 통합됨 (레거시 URL 호환)."""
+    return redirect(url_for("scenarios.index"))

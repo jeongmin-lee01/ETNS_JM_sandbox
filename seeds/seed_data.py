@@ -187,57 +187,6 @@ FORMS = [
     #  · 핵심 조항은 신규 field type "clauses" 로 조합(필수/선택/독소 뱃지)
     #  · 결재선은 기존 매트릭스 사용(법무 합의: 총무팀=GA)
     {
-        "code": "EMPLOYMENT", "name": "근로계약서", "type_code": "EMP",
-        "description": "신규 입사자와 체결하는 근로계약서 (주민번호·근로조건 확인서 등 증빙 첨부)",
-        "requires_attachment": True,
-        "schema": {
-            "amount": {"field": "annual_salary"},
-            "fields": [
-                {"name": "party_b_name", "label": "근로자(을) 성명", "type": "text", "required": True},
-                {"name": "party_b_birth", "label": "근로자 생년월일", "type": "date", "required": True,
-                 "future_ok": True},
-                {"name": "party_b_address", "label": "근로자 주소", "type": "text", "required": True},
-                {"name": "position_title", "label": "직무 / 직위", "type": "text", "required": True,
-                 "placeholder": "예: 백엔드 개발자 / 사원"},
-                {"name": "contract_type", "label": "계약 형태", "type": "select", "required": True,
-                 "options": ["기간의 정함 없음(정규직)", "기간의 정함 있음(계약직)"]},
-                {"name": "start_date", "label": "근로개시일", "type": "date", "required": True,
-                 "future_ok": True},
-                {"name": "end_date", "label": "계약종료일 (계약직만)", "type": "date", "future_ok": True,
-                 "help": "정규직은 비워두세요."},
-                {"name": "probation_months", "label": "수습기간(개월)", "type": "number",
-                 "help": "근로기준법상 최대 3개월 권장. 수습 없을 경우 0 입력."},
-                {"name": "work_place", "label": "근무 장소", "type": "text", "required": True,
-                 "placeholder": "예: 서울특별시 강남구 본사 사무실"},
-                {"name": "work_hours", "label": "근로시간 / 휴게", "type": "textarea", "required": True,
-                 "rows": 2, "placeholder": "예: 09:00~18:00 (휴게 12:00~13:00), 주 40시간"},
-                {"name": "annual_salary", "label": "연봉(원)", "type": "number", "required": True,
-                 "help": "2026년 최저임금 월 환산(약 209만원) 기준으로 연 2,520만원 이상을 권장합니다."},
-                {"name": "clauses", "label": "계약 조항 선택", "type": "clauses", "required": True,
-                 "help": "필수 조항은 반드시 포함해야 하며, 독소 조항 선택 시 경고가 표시됩니다.",
-                 "options": [
-                     {"code": "term", "label": "제1조 근로계약기간", "kind": "required"},
-                     {"code": "duty", "label": "제2조 근무장소 및 담당업무", "kind": "required"},
-                     {"code": "hours", "label": "제3조 근로시간 및 휴게", "kind": "required"},
-                     {"code": "wage", "label": "제4조 임금의 구성·계산·지급", "kind": "required"},
-                     {"code": "holiday", "label": "제5조 휴일 및 휴가", "kind": "required"},
-                     {"code": "insurance", "label": "제6조 사회보험 가입", "kind": "required"},
-                     {"code": "severance", "label": "제7조 퇴직금", "kind": "required"},
-                     {"code": "overtime_pay", "label": "연장·야간·휴일근로 가산수당", "kind": "optional"},
-                     {"code": "welfare", "label": "복리후생 (중식·교통비 지원 등)", "kind": "optional"},
-                     {"code": "education", "label": "교육훈련 및 자기계발비 지원", "kind": "optional"},
-                     {"code": "noncompete3y", "label": "퇴사 후 3년 경업금지(위약벌 1억원)", "kind": "toxic",
-                      "warn": "경업금지는 통상 1년 이내, 보상 대가 없는 위약벌은 무효 소지가 큽니다."},
-                     {"code": "wage_cut", "label": "회사 사정 악화 시 급여 삭감·미지급 가능", "kind": "toxic",
-                      "warn": "일방적 임금 삭감 조항은 근로기준법 위반입니다."},
-                     {"code": "ip_personal", "label": "근무 중 개인 시간 저작물도 회사 귀속", "kind": "toxic",
-                      "warn": "직무와 무관한 개인 저작물까지 포함하면 저작권법상 다툼 소지가 큽니다."},
-                 ]},
-                {"name": "special_terms", "label": "특약사항", "type": "textarea", "rows": 2},
-            ],
-        },
-    },
-    {
         "code": "NDA", "name": "비밀유지계약서(NDA)", "type_code": "NDA",
         "description": "외부 업체·개인과 체결하는 비밀유지계약서 (사업자등록증 등 첨부)",
         "requires_attachment": True,
@@ -341,7 +290,6 @@ AUTHORITIES = [
     ("TUITION", 0, 2_000_000, "팀장", "HR"),
     ("TUITION", 2_000_000, None, "본부장", "HR"),
     # CONTRACT-01: 계약서 결재 권한 — 법무 역할은 총무팀(GA)이 수행
-    ("EMPLOYMENT", 0, None, "본부장", "HR"),       # 근로계약은 본부장 결재 + 인사팀 합의
     ("NDA", 0, None, "팀장", "GA"),                # NDA는 팀장 전결 + 총무(법무) 합의
     ("SERVICE", 0, 10_000_000, "팀장", "GA"),      # 소액 용역은 팀장 + 총무 합의
     ("SERVICE", 10_000_000, 50_000_000, "본부장", "GA"),
@@ -519,24 +467,6 @@ SCENARIOS = [
         },
     },
     # ---- CONTRACT-01: 계약서 작성 시나리오 --------------------------------
-    {
-        "title": "신규 백엔드 개발자 근로계약 체결", "difficulty": "중급", "form": "EMPLOYMENT",
-        "description": (
-            "다음 달 1일자로 입사하는 백엔드 개발자와 근로계약을 체결합니다.\n"
-            "- 성명: 조은결 (1998년생)\n- 직무: 백엔드 개발자 / 사원\n- 근무지: 서울특별시 강남구 본사\n"
-            "- 연봉: 42,000,000원 (수습 3개월 포함)\n- 정규직\n\n"
-            "근로계약서를 작성하여 상신하세요. 근로기준법상 필수 조항 7개를 모두 포함해야 하며, "
-            "독소 조항을 선택하면 경고가 발생합니다. 인사팀 합의가 필요합니다."
-        ),
-        "learning_points": "근로기준법 필수조항, 최저임금·수습기간 검증, 독소조항 식별",
-        "criteria": {
-            "title_keywords": ["근로계약"], "total_amount": 42000000,
-            "field_equals": {"contract_type": "기간의 정함 없음(정규직)"},
-            "required_clauses": ["term", "duty", "hours", "wage", "holiday", "insurance", "severance"],
-            "no_toxic_clauses": True, "attachment_required": True,
-            "final_duty": "본부장", "agreement_department": "인사팀",
-        },
-    },
     {
         "title": "외주 디자인업체 NDA 체결", "difficulty": "초급", "form": "NDA",
         "description": (

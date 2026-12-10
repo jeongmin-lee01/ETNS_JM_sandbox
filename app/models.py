@@ -540,3 +540,15 @@ class QuizAnswer(db.Model):
 
     attempt = db.relationship("QuizAttempt", back_populates="answers")
     question = db.relationship("QuizQuestion")
+
+
+# ---------------------------------------------------------------- 메모장
+class UserMemo(db.Model):
+    """회사 매뉴얼 페이지의 개인 메모장 (사용자당 1개)."""
+    __tablename__ = "user_memos"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), unique=True, nullable=False)
+    content = db.Column(db.Text, default="", nullable=False)
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now)
+
+    user = db.relationship("User")

@@ -5,9 +5,9 @@
 <div class="page-title">안녕하세요, {{ current_user.display_name }}님 <small class="text-muted fs-6">{{ current_user.employee.full_label if current_user.employee }}</small></div>
 
 <!-- ONB-05: 온보딩 3박스 -->
-<div class="section-title mb-2"><i class="bi bi-compass-fill text-primary"></i> 온보딩 — 신규 입사자부터 시작하세요</div>
+<div class="section-title mb-2"><i class="bi bi-compass-fill text-primary"></i> 이트너스의 새 가족을 환영해요! 일잘러로 가는 첫걸음, 지금 시작해 볼까요?</div>
 <div class="row g-3 mb-4">
-  <div class="col-md-4 d-flex">
+  <div class="col-md-6 d-flex">
     <a href="{{ url_for('onboarding.manual') }}" class="card w-100 shadow-sm onb-box text-decoration-none">
       <div class="card-body d-flex flex-column">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -22,7 +22,7 @@
       </div>
     </a>
   </div>
-  <div class="col-md-4 d-flex">
+  <div class="col-md-6 d-flex">
     <a href="{{ url_for('onboarding.handover') }}" class="card w-100 shadow-sm onb-box text-decoration-none">
       <div class="card-body d-flex flex-column">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -34,27 +34,6 @@
           전임자 이바통 주임이 남긴 담당 업무, 거래처, 자주 쓰는 양식 바로가기, 자주 하는 실수 & 팁을 확인하세요.
         </p>
         <div class="small text-primary mt-auto">인수인계 보기 <i class="bi bi-arrow-right"></i></div>
-      </div>
-    </a>
-  </div>
-  <div class="col-md-4 d-flex">
-    <a href="{{ url_for('onboarding.simulations') }}" class="card w-100 shadow-sm onb-box text-decoration-none">
-      <div class="card-body d-flex flex-column">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="badge text-bg-primary">STEP 3</span>
-          <i class="bi bi-pencil-square text-primary" style="font-size:1.8rem"></i>
-        </div>
-        <h5 class="card-title fw-bold text-body">계약서 시뮬레이션
-          {% if onb and onb.simulations.total %}
-            <span class="badge text-bg-{{ 'success' if onb.simulations.done == onb.simulations.total else 'light text-dark border' }} ms-1 align-middle">
-              {{ onb.simulations.done }}/{{ onb.simulations.total }}
-            </span>
-          {% endif %}
-        </h5>
-        <p class="card-text small text-muted flex-grow-1 mb-2">
-          근로계약서 · 비밀유지계약서(NDA) · 용역계약서를 직접 작성해보며 필수조항·독소조항 식별, 법무 합의 지정, 자동 채점을 체험하세요.
-        </p>
-        <div class="small text-primary mt-auto">시뮬레이션 시작 <i class="bi bi-arrow-right"></i></div>
       </div>
     </a>
   </div>
@@ -91,6 +70,57 @@
           {% else %}<span class="badge text-bg-light border">미시작</span>{% endif %}
         </li>
       {% endfor %}</ul></div>
+  </div>
+</div>
+
+<!-- 신입 사원 복리후생 홍보 -->
+<div class="section-title mt-4 mb-2"><i class="bi bi-gift-fill text-primary"></i> 신입 사원을 위한 복리후생</div>
+<div class="row g-3 mb-2">
+  {% for w in [
+    ('book-fill', '책 한 권 어때요', '도서 구입비'),
+    ('mortarboard-fill', '일잘러 꿈나무에게', '멀티캠퍼스 교육'),
+    ('award-fill', '자격증도 따고, 지원도 받고', '자격증 수당 / 어학 포상금')] %}
+  <div class="col-md-4">
+    {% if loop.first %}<button type="button" class="welfare-bar welfare-link d-flex align-items-center gap-3 text-start w-100" data-bs-toggle="modal" data-bs-target="#welfareBookModal">
+    {% else %}<div class="welfare-bar d-flex align-items-center gap-3">{% endif %}
+      <span class="welfare-icon"><i class="bi bi-{{ w[0] }}"></i></span>
+      <div>
+        <div class="welfare-tagline">{{ w[1] }}</div>
+        <div class="welfare-title">{{ w[2] }}{% if loop.first %} <i class="bi bi-box-arrow-up-right small"></i>{% endif %}</div>
+      </div>
+    {% if loop.first %}</button>{% else %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- 복리후생 게시글 팝업: 도서 구입비 -->
+<div class="modal fade" id="welfareBookModal" tabindex="-1" aria-labelledby="welfareBookTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold" id="welfareBookTitle">12월 복리후생비</h5>
+          <div class="text-muted small">복리후생 공지 · 2026년 12월</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body p-4">
+        <img src="{{ url_for('static', filename='img/welfare_book_card.png') }}" alt="도서구입비 지원 카드뉴스" class="img-fluid d-block mx-auto mb-4" style="max-width:480px;border-radius:12px">
+        <p class="fw-semibold fst-italic mb-3" style="color:var(--gw-primary)">“배움이 멈추지 않는 회사, 그 시작은 한 권의 책에서.”</p>
+        <p class="mb-2">이트너스는 임직원의 자기계발을 적극적으로 응원하기 위해 <strong>연 7만 원 한도 내 도서구입비를 100% 지원</strong>하고 있습니다.</p>
+        <p class="mb-2">경제·경영·인문·사회·과학·역사 등 다양한 분야의 도서는 물론, e-book도 모두 지원 대상입니다.</p>
+        <p class="mb-2">구매 후 Utopia의 독서토론방에 독후감을 작성하면 비용을 신청할 수 있습니다.</p>
+        <p class="mb-4">이 제도는 단순히 ‘책을 사는 복지’를 넘어, 조직 전체가 함께 배우고 성장하는 학습문화로 발전하고 있습니다.</p>
+        <table class="table table-bordered align-middle small mb-0">
+          <tbody>
+            <tr><th class="table-light" style="width:24%">지원 대상</th><td>임직원</td></tr>
+            <tr><th class="table-light">지원 금액</th><td>연 7만 원 한도 내 100% 지원</td></tr>
+            <tr><th class="table-light">지원 범위</th><td>경제·경영·인문·사회·과학·역사 등 다양한 분야의 도서, e-book 포함</td></tr>
+            <tr><th class="table-light">신청 방법</th><td>도서 구매 후 Utopia 독서토론방에 독후감 작성 → 비용 신청</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

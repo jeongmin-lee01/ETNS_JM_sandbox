@@ -4,10 +4,12 @@ from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import Cycle, CycleTemplate, Document, Scenario, ScenarioAttempt
+from ..models import Cycle, CycleTemplate, Document, FormTemplate, Scenario, ScenarioAttempt
 from . import employee_required
 
 bp = Blueprint("scenarios", __name__)
+
+CONTRACT_FORMS = ("NDA", "SERVICE")
 
 
 def _cycle_lock_map(cycle, attempts):
@@ -38,14 +40,17 @@ def _cycle_step_hints(cycle):
 @bp.route("/scenarios")
 @employee_required
 def index():
-    scenarios = (Scenario.query.filter_by(is_active=True)
-                 .filter(Scenario.cycle_id.is_(None))
-                 .order_by(Scenario.sort_order).all())
+    base = (Scenario.query.filter_by(is_active=True)
+            .filter(Scenario.cycle_id.is_(None))
+            .order_by(Scenario.sort_order).all())
+    contract_scenarios = [s for s in base if s.form_template.code in CONTRACT_FORMS]
+    scenarios = [s for s in base if s.form_template.code not in CONTRACT_FORMS]
     attempts = {a.scenario_id: a for a in ScenarioAttempt.query.filter_by(user_id=current_user.id)}
     cycles = Cycle.query.filter_by(is_active=True).order_by(Cycle.created_at.desc()).all()
     cycle_locks = {c.id: _cycle_lock_map(c, attempts) for c in cycles}
     cycle_hints = {c.id: _cycle_step_hints(c) for c in cycles}
-    return render_template("scenarios/index.html", scenarios=scenarios, attempts=attempts,
+    return render_template("scenarios/index.html", scenarios=scenarios,
+                           contract_scenarios=contract_scenarios, attempts=attempts,
                            cycles=cycles, cycle_locks=cycle_locks, cycle_hints=cycle_hints)
 
 

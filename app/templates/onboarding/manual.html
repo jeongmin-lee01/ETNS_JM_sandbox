@@ -12,7 +12,8 @@
 <div class="row g-3">
   <!-- 좌측 목차 (sticky) -->
   <div class="col-lg-3 d-none d-lg-block">
-    <div class="card position-sticky" style="top:72px">
+    <div class="position-sticky" style="top:72px">
+    <div class="card mb-3">
       <div class="card-header fw-semibold small">목차</div>
       <ol class="list-group list-group-flush small">
         <li class="list-group-item py-2"><a href="#sec-intro">① 회사 소개</a></li>
@@ -23,6 +24,19 @@
         <li class="list-group-item py-2"><a href="#sec-welfare">⑥ 복리후생 규정</a></li>
         <li class="list-group-item py-2"><a href="#sec-contract">⑦ 계약서 작성 원칙</a></li>
       </ol>
+    </div>
+    <div class="card" id="memo">
+      <div class="card-header fw-semibold small"><i class="bi bi-journal-text"></i> 내 메모장</div>
+      <form method="post" action="{{ url_for('onboarding.memo_save') }}" class="card-body p-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="content" class="form-control form-control-sm" rows="10" maxlength="20000"
+                  placeholder="매뉴얼을 보며 궁금한 점, 기억할 내용을 자유롭게 적어 두세요.">{{ memo.content if memo }}</textarea>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <small class="text-muted">{% if memo and memo.updated_at %}마지막 저장 {{ memo.updated_at|dt }}{% else %}아직 저장 전{% endif %}</small>
+          <button class="btn btn-sm btn-primary"><i class="bi bi-save"></i> 저장</button>
+        </div>
+      </form>
+    </div>
     </div>
   </div>
 
@@ -67,7 +81,7 @@
         </ul>
         <div class="alert alert-light border mt-3 mb-0 small">
           <strong>법무 역할은 총무팀(GA)</strong>이 겸임합니다. 모든 계약서는 총무팀 합의를 거쳐야 합니다.
-          인사 관련 결재(근로계약·경조·학자금·의료비)는 <strong>인사팀(HR) 합의</strong>가 필요합니다.
+          인사 관련 결재(경조·학자금·의료비)는 <strong>인사팀(HR) 합의</strong>가 필요합니다.
         </div>
       </div>
     </section>
@@ -157,12 +171,11 @@
         <ol class="small mb-2">
           <li><strong>필수 조항</strong>은 반드시 포함해야 합니다. 상신 시 자동으로 검증되며 누락 시 차단됩니다.</li>
           <li><strong>독소 조항</strong>(경업금지 3년, 영구 비밀유지, 무한 위약벌 등)은 선택 시 경고가 발생합니다. 반드시 검토 후 상신하세요.</li>
-          <li><strong>근로계약서</strong>는 최저임금(2026년 기준 연 2,515,524원) 이상, 수습기간은 통상 3개월 이내로 설정하세요.</li>
           <li><strong>NDA</strong>는 비밀유지 유효기간을 통상 5년(60개월) 이내로 둡니다. "영구 비밀유지"는 통상 무효 판정입니다.</li>
-          <li>모든 계약서는 <strong>총무팀(법무 역할) 합의</strong>를 거쳐야 합니다. 근로계약서는 추가로 <strong>인사팀 합의</strong>가 필요합니다.</li>
+          <li>모든 계약서는 <strong>총무팀(법무 역할) 합의</strong>를 거쳐야 합니다.</li>
           <li>계약서 상세/인쇄 화면 하단의 <strong>갑/을 서명란</strong>이 올바르게 표시되는지 확인하세요.</li>
         </ol>
-        <a href="{{ url_for('onboarding.simulations') }}" class="btn btn-sm btn-outline-primary">
+        <a href="{{ url_for('scenarios.index') }}" class="btn btn-sm btn-outline-primary">
           <i class="bi bi-play-fill"></i> 계약서 시뮬레이션으로 이동
         </a>
       </div>

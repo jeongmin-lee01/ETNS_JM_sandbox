@@ -59,6 +59,19 @@
 </div>
 {% endif %}
 
+{% if contract_scenarios %}
+<div class="mb-4">
+  <h5 class="mb-3"><i class="bi bi-file-earmark-text text-primary"></i> 계약서 시뮬레이션 <small class="text-muted" style="font-size:0.75rem">필수조항·독소조항을 가려 계약서를 작성해 보세요</small></h5>
+  <div class="row g-3">
+  {% for s in contract_scenarios %}{% set a = attempts.get(s.id) %}
+    <div class="col-md-6 col-xl-4">
+      {{ scenario_card(s, a) }}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% endif %}
+
 <h5 class="mb-3"><i class="bi bi-journal-check"></i> 단일 시나리오</h5>
 <div class="row g-3">
 {% for s in scenarios %}{% set a = attempts.get(s.id) %}
