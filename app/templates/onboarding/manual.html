@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}회사 매뉴얼{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-1"><i class="bi bi-book-half text-primary"></i> 회사 매뉴얼</div>
+    <p class="text-muted small mb-0">이트너스(주) 신규 입사자를 위한 요약 매뉴얼입니다. 상세는 각 설정 화면·관리자 공지를 참고하세요.</p>
+  </div>
+  <a href="{{ url_for('main.home') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 홈</a>
+</div>
+
+<div class="row g-3">
+  <!-- 좌측 목차 (sticky) -->
+  <div class="col-lg-3 d-none d-lg-block">
+    <div class="card position-sticky" style="top:72px">
+      <div class="card-header fw-semibold small">목차</div>
+      <ol class="list-group list-group-flush small">
+        <li class="list-group-item py-2"><a href="#sec-intro">① 회사 소개</a></li>
+        <li class="list-group-item py-2"><a href="#sec-org">② 조직 구조</a></li>
+        <li class="list-group-item py-2"><a href="#sec-process">③ 전자결재 기본 규정</a></li>
+        <li class="list-group-item py-2"><a href="#sec-auth">④ 결재 권한 매트릭스</a></li>
+        <li class="list-group-item py-2"><a href="#sec-account">⑤ 계정과목 & 증빙</a></li>
+        <li class="list-group-item py-2"><a href="#sec-welfare">⑥ 복리후생 규정</a></li>
+        <li class="list-group-item py-2"><a href="#sec-contract">⑦ 계약서 작성 원칙</a></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="col-lg-9">
+    <section id="sec-intro" class="card mb-3">
+      <div class="card-header fw-semibold">① 회사 소개</div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <tr><th style="width:22%">회사명</th><td>이트너스(주)</td></tr>
+          <tr><th>설립</th><td>2018년 (교육용 가상 설정)</td></tr>
+          <tr><th>업종</th><td>소프트웨어 개발 및 영업</td></tr>
+          <tr><th>구성</th><td>3본부 (경영지원·영업·기술), 전체 임직원 40명 규모</td></tr>
+          <tr><th>미션</th><td>신입/주니어 실무자가 그룹웨어 전자결재를 안전하게 반복 실습할 수 있는 실무 교육 환경을 제공한다.</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section id="sec-org" class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">② 조직 구조</span>
+        <a href="{{ url_for('main.org_chart') }}" class="small">전체 조직도 →</a>
+      </div>
+      <div class="card-body">
+        <ul class="small mb-0">
+          {% for d in departments if d.parent_id is none %}
+            <li><strong>{{ d.name }}</strong>
+              {% set hqs = departments|selectattr('parent_id', 'equalto', d.id)|list %}
+              {% if hqs %}
+                <ul>
+                {% for h in hqs %}
+                  <li>{{ h.name }} <span class="text-muted">({{ h.code }})</span>
+                    {% set teams = departments|selectattr('parent_id', 'equalto', h.id)|list %}
+                    {% if teams %}
+                      <ul>{% for t in teams %}<li>{{ t.name }} <span class="text-muted">({{ t.code }})</span></li>{% endfor %}</ul>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+                </ul>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="alert alert-light border mt-3 mb-0 small">
+          <strong>법무 역할은 총무팀(GA)</strong>이 겸임합니다. 모든 계약서는 총무팀 합의를 거쳐야 합니다.
+          인사 관련 결재(근로계약·경조·학자금·의료비)는 <strong>인사팀(HR) 합의</strong>가 필요합니다.
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-process" class="card mb-3">
+      <div class="card-header fw-semibold">③ 전자결재 기본 규정</div>
+      <div class="card-body">
+        <ol class="small mb-0">
+          <li><strong>기안 → 상신 → 결재 → 완료</strong>의 흐름으로 진행됩니다. 상신 시점에 자동 검증이 실행되어 오류가 있으면 차단됩니다.</li>
+          <li>결재선은 <strong>기안자 하위 → 상위</strong> 순으로 배치해야 합니다. 본인은 결재자로 지정할 수 없습니다.</li>
+          <li><strong>합의</strong>는 결재 순서 중 특정 부서(재무·인사·총무 등)의 동의를 받는 과정입니다. 부동의하면 반려와 동일하게 처리됩니다.</li>
+          <li><strong>참조</strong>는 결재 권한은 없지만 문서 열람 권한만 부여합니다.</li>
+          <li>반려된 문서는 <strong>재상신</strong>으로 수정 후 다시 올릴 수 있으며, 원문서와 버전 이력으로 연결됩니다.</li>
+          <li>결재 진행 전이라면 기안자가 직접 <strong>회수</strong>할 수 있습니다.</li>
+          <li>작성 중 궁금한 점은 <strong>[작성 내용 검증]</strong> 버튼을 눌러 미리 점검하세요.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="sec-auth" class="card mb-3">
+      <div class="card-header fw-semibold">④ 결재 권한 매트릭스 (금액 구간별 최종 결재자)</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th style="width:18%">문서 유형</th><th style="width:28%">금액 구간</th><th style="width:22%">최종 결재자</th><th>합의 부서</th></tr>
+          </thead>
+          <tbody>
+            {% for form, rows in authorities_by_form.items() %}
+              {% for a in rows %}
+                <tr>
+                  {% if loop.first %}
+                    <td rowspan="{{ rows|length }}" class="fw-semibold">{{ form.name }}<br><span class="small text-muted">[{{ form.code }}]</span></td>
+                  {% endif %}
+                  <td class="small">
+                    {{ '{:,}'.format(a.min_amount) }} ~
+                    {% if a.max_amount %}{{ '{:,}'.format(a.max_amount - 1) }}원 이하{% else %}상한 없음{% endif %}
+                  </td>
+                  <td><span class="badge text-bg-secondary">{{ a.final_duty.name }}</span></td>
+                  <td class="small">{{ a.agreement_department.name if a.agreement_department else '-' }}</td>
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-account" class="card mb-3">
+      <div class="card-header fw-semibold">⑤ 계정과목 & 증빙 원칙</div>
+      <div class="card-body">
+        <ul class="small mb-2">
+          <li><strong>복리후생비</strong>: 회식·간식·경조·야근식대·워크숍 비용</li>
+          <li><strong>접대비</strong>: 거래처 식사·선물 (참석자·목적 비고에 기재 필수)</li>
+          <li><strong>여비교통비</strong>: 택시·KTX·출장 숙박·항공·주유</li>
+          <li><strong>회의비</strong>: 사내/외부 회의 다과·미팅 비용</li>
+          <li><strong>소모품비</strong>: 토너·사무용품·복사용지 등 1회성 소모</li>
+          <li><strong>비품</strong>: 노트북·모니터·의자 등 자산성 물품</li>
+          <li><strong>교육훈련비</strong>: 교육·세미나·강의·연수</li>
+        </ul>
+        <div class="alert alert-warning small mb-0">
+          <i class="bi bi-exclamation-triangle"></i>
+          <strong>3만원 초과 지출은 적격증빙</strong>(세금계산서·카드영수증·현금영수증)이 필요합니다.
+          간이영수증을 쓰면 상신은 가능하지만 결재자가 반려할 수 있습니다.
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-welfare" class="card mb-3">
+      <div class="card-header fw-semibold">⑥ 복리후생 규정 (요약)</div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>구분</th><th>지원 범위</th><th>필요 서류</th></tr></thead>
+          <tbody>
+            <tr><td>경조금</td><td>결혼·출산·장례·회갑·기타 (관계별 차등)</td><td>청첩장/증명서 등 증빙 첨부</td></tr>
+            <tr><td>의료비</td><td>본인·배우자·자녀·부모 외래/입원/약제</td><td>영수증, 진료내역서</td></tr>
+            <tr><td>학자금</td><td>본인·자녀 (초·중·고·대·대학원)</td><td>재학증명서, 납입증명서</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sec-contract" class="card mb-3">
+      <div class="card-header fw-semibold">⑦ 계약서 작성 원칙</div>
+      <div class="card-body">
+        <ol class="small mb-2">
+          <li><strong>필수 조항</strong>은 반드시 포함해야 합니다. 상신 시 자동으로 검증되며 누락 시 차단됩니다.</li>
+          <li><strong>독소 조항</strong>(경업금지 3년, 영구 비밀유지, 무한 위약벌 등)은 선택 시 경고가 발생합니다. 반드시 검토 후 상신하세요.</li>
+          <li><strong>근로계약서</strong>는 최저임금(2026년 기준 연 2,515,524원) 이상, 수습기간은 통상 3개월 이내로 설정하세요.</li>
+          <li><strong>NDA</strong>는 비밀유지 유효기간을 통상 5년(60개월) 이내로 둡니다. "영구 비밀유지"는 통상 무효 판정입니다.</li>
+          <li>모든 계약서는 <strong>총무팀(법무 역할) 합의</strong>를 거쳐야 합니다. 근로계약서는 추가로 <strong>인사팀 합의</strong>가 필요합니다.</li>
+          <li>계약서 상세/인쇄 화면 하단의 <strong>갑/을 서명란</strong>이 올바르게 표시되는지 확인하세요.</li>
+        </ol>
+        <a href="{{ url_for('onboarding.simulations') }}" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-play-fill"></i> 계약서 시뮬레이션으로 이동
+        </a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

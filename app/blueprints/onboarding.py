@@ -1,9 +1,12 @@
-"""ONB — 신규 입사자 온보딩 허브.
+"""ONB — 신규 입사자 온보딩.
 
 구성:
-  · 온보딩 홈 (`/onboarding`)      : 회사 매뉴얼 + 인수인계서를 한 페이지에 통합 + 시뮬레이션 CTA
-  · 시뮬레이션 (`/onboarding/simulations`) : 계약서 3종(근로/NDA/용역) 작성 실습 바로가기
+  · 회사 매뉴얼  (`/onboarding/manual`)      : 조직·결재 규정·계정과목·복리후생·계약 원칙
+  · 인수인계서   (`/onboarding/handover`)    : 가상 전임자가 남긴 담당 업무 인계
+  · 시뮬레이션   (`/onboarding/simulations`) : 계약서 3종(근로/NDA/용역) 작성 실습
+  · 매뉴얼 퀴즈  (`/onboarding/quizzes*`)    : AI 생성 4지선다 자동 채점
 
+각 기능은 **교육생 홈(`/`)**의 3박스에서 진입하므로 별도 "온보딩 홈"은 두지 않는다.
 결재 로직은 기존 /documents·/scenarios 경로를 그대로 사용한다.
 """
 from datetime import datetime
@@ -43,27 +46,38 @@ def _simulations_progress():
 @bp.route("/")
 @login_required
 def index():
-    """온보딩 홈: 회사 매뉴얼 + 인수인계서 통합. 시뮬레이션은 CTA 버튼만."""
-    # 매뉴얼용 데이터
+    """/onboarding 직접 진입 시 교육생 홈으로. (레거시 호환)"""
+    return redirect(url_for("main.home"))
+
+
+@bp.route("/manual")
+@login_required
+def manual():
+    """회사 매뉴얼 (조직도·결재권한 매트릭스는 DB에서 조회)."""
     departments = Department.query.order_by(Department.sort_order, Department.id).all()
     authorities = (ApprovalAuthority.query.join(ApprovalAuthority.form_template)
                    .order_by(FormTemplate.id, ApprovalAuthority.min_amount).all())
     authorities_by_form = {}
     for a in authorities:
         authorities_by_form.setdefault(a.form_template, []).append(a)
+    return render_template("onboarding/manual.html",
+                           departments=departments,
+                           authorities_by_form=authorities_by_form)
 
-    # 인수인계서용 데이터
+
+@bp.route("/handover")
+@employee_required
+def handover():
+    """가상 전임자의 인수인계서. 양식 바로가기 링크 포함."""
     forms = {f.code: f for f in FormTemplate.query.filter(
         FormTemplate.code.in_(HANDOVER_FORM_CODES)).all()}
+    return render_template("onboarding/handover.html", forms=forms)
 
-    quiz_count = QuizSet.query.filter_by(is_published=True).count()
 
-    return render_template("onboarding/index.html",
-                           progress=_simulations_progress(),
-                           departments=departments,
-                           authorities_by_form=authorities_by_form,
-                           forms=forms,
-                           quiz_count=quiz_count)
+def home_progress():
+    """교육생 홈에서 쓰는 요약 데이터(시뮬레이션 진행도 + 퀴즈 수)."""
+    return {"simulations": _simulations_progress(),
+            "quiz_count": QuizSet.query.filter_by(is_published=True).count()}
 
 
 @bp.route("/quizzes")

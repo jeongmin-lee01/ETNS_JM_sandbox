@@ -225,6 +225,12 @@ pre.pre-wrap { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .login-wrap .card { border-top: 3px solid var(--gw-primary); box-shadow: 0 4px 18px rgba(0,0,0,.06) !important; }
 .login-brand { font-weight: 800; font-size: 1.9rem; letter-spacing: -0.06em; line-height: 1; }
 
+/* ===== 홈 온보딩 3박스 + 섹션 타이틀 ===== */
+.section-title { font-size: 15px; font-weight: 700; color: #333; }
+.onb-box { transition: transform .12s, box-shadow .12s, border-color .12s; border: 1px solid #e5e5e5; }
+.onb-box:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.08) !important; border-color: var(--gw-primary-tint-2); }
+.onb-box .card-title { color: #222; }
+
 /* ===== 계약서 조항 선택 위젯 (CONTRACT-01) ===== */
 .clause-list .clause-item { cursor: pointer; background: #fff; transition: background .12s; }
 .clause-list .clause-item:hover { background: #f9f9f9; }

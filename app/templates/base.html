@@ -16,7 +16,7 @@
 <header class="app-header d-flex align-items-center px-3">
   <button class="btn btn-sm btn-link text-body d-lg-none me-2" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
   <a href="{{ url_for('main.home') }}" class="brand d-inline-flex align-items-center"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="etners" height="24"></a>
-  <span class="brand-tag d-none d-sm-inline">전자결재 실습 그룹웨어</span>
+  <span class="brand-tag d-none d-sm-inline">온보딩 + 실습 프로그램</span>
   {% if public_demo %}<span class="badge rounded-pill ms-2 d-none d-md-inline" style="background:var(--gw-primary)" title="설정·계정 변경은 막혀 있습니다">공개 데모</span>{% endif %}
   <div class="ms-auto d-flex align-items-center gap-2">
     {% if current_user.employee and not current_user.is_admin %}<a class="hd-icon hd-icon-primary" href="{{ url_for('documents.new') }}" title="결재문서 작성" aria-label="결재문서 작성"><i class="bi bi-pencil-fill"></i></a>{% endif %}
@@ -73,12 +73,13 @@
     {% endif %}
     {% if current_user.employee and not current_user.is_admin %}
       <div class="nav-section">온보딩</div>
-      {{ nav('onboarding.index', '온보딩 홈', 'compass-fill') }}
-      {{ nav('onboarding.simulations', '계약서 시뮬레이션', 'pencil-square') }}
+      {{ nav('onboarding.manual', '회사 매뉴얼', 'book-half') }}
+      {{ nav('onboarding.handover', '인수인계서', 'journal-text') }}
       {{ nav('onboarding.quizzes', '매뉴얼 이해도 퀴즈', 'patch-question-fill') }}
-      <a class="btn btn-primary w-100 my-2" href="{{ url_for('documents.new') }}"><i class="bi bi-pencil-square"></i> 새 문서 작성</a>
+      <div class="nav-section">실습 시뮬레이션</div>
+      {{ nav('documents.new', '새 문서 작성', 'pencil-square') }}
+      {{ nav('onboarding.simulations', '계약서 시뮬레이션', 'file-earmark-text') }}
       {{ nav('main.my_report', '내 할 일', 'card-checklist', (sidebar.rejected or 0) + (sidebar.error_drafts or 0)) }}
-      <div class="nav-section">문서함</div>
       {{ nav('boxes.box', '결재 대기함', 'inbox', sidebar.pending, box='pending') }}
       {{ nav('boxes.box', '결재 진행함', 'arrow-repeat', box='progress') }}
       {{ nav('boxes.box', '기안함', 'send', box='drafted') }}

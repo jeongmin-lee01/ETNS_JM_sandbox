@@ -26,8 +26,12 @@ def home():
     attempts = {a.scenario_id: a for a in ScenarioAttempt.query.filter_by(user_id=current_user.id)}
     scenarios = Scenario.query.filter_by(is_active=True).order_by(Scenario.sort_order).all()
     done = sum(1 for a in attempts.values() if a.status == ScenarioAttempt.COMPLETED)
+    # ONB: 홈에 노출할 온보딩 3박스 데이터
+    from .onboarding import home_progress
+    onb = home_progress()
     return render_template("main/home.html", pending=pending, progress=progress,
-                           notifications=notifications, scenarios=scenarios, attempts=attempts, done=done)
+                           notifications=notifications, scenarios=scenarios, attempts=attempts, done=done,
+                           onb=onb)
 
 
 @bp.route("/my-report")
