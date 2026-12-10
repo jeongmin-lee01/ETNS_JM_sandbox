@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "onboarding/_sections.html" import section_body %}
+{% block title %}{{ doc.title }} 수정{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div>
+    <div class="page-title mb-1"><i class="bi bi-pencil-square text-primary"></i> {{ doc.title }}
+      {% if doc.is_published %}<span class="badge text-bg-success fs-6 align-middle">공개</span>{% else %}<span class="badge text-bg-secondary fs-6 align-middle">비공개</span>{% endif %}</div>
+    <p class="text-muted small mb-0">교육자에게 보이는 모습 그대로 표시됩니다. 각 섹션의 [수정]으로 내용을 고치세요.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.onb_list') }}"><i class="bi bi-list-ul"></i> 문서 목록</a>
+    {% if doc.is_published or doc.slug in ['manual', 'handover'] %}
+    <a class="btn btn-sm btn-outline-secondary" target="_blank"
+       href="{{ url_for('onboarding.manual') if doc.slug == 'manual' else url_for('onboarding.handover') if doc.slug == 'handover' else url_for('onboarding.doc_page', slug=doc.slug) }}"><i class="bi bi-box-arrow-up-right"></i> 교육자 화면</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 문서 정보 -->
+<div class="card mb-3">
+  <div class="card-header fw-semibold small">문서 정보</div>
+  <form method="post" action="{{ url_for('admin.onb_meta', slug=doc.slug) }}" class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4"><label class="form-label small mb-1">제목</label>
+        <input name="title" class="form-control form-control-sm" value="{{ doc.title }}" maxlength="100" required></div>
+      <div class="col-md-5"><label class="form-label small mb-1">소개 문구</label>
+        <input name="description" class="form-control form-control-sm" value="{{ doc.description }}" maxlength="300"></div>
+      <div class="col-md-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_published" id="pub" {% if doc.is_published %}checked{% endif %}>
+        <label class="form-check-label small" for="pub">공개</label></div></div>
+      <div class="col-md-2 text-end"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-save"></i> 저장</button></div>
+    </div>
+  </form>
+  {% if not doc.is_system %}
+  <div class="card-footer bg-white text-end">
+    <form method="post" action="{{ url_for('admin.onb_delete', slug=doc.slug) }}" class="d-inline" onsubmit="return confirm('이 문서와 모든 섹션을 삭제합니다. 되돌릴 수 없습니다.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> 문서 삭제</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<!-- 섹션 -->
+{% for sec in doc.sections %}
+  <section id="sec-{{ sec.id }}" class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="fw-semibold">{{ sec.title }}</span>
+      <span class="d-flex gap-1">
+        <form method="post" action="{{ url_for('admin.onb_section_move', slug=doc.slug, sid=sec.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dir" value="up">
+          <button class="btn btn-sm btn-outline-secondary" title="위로" {% if loop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button></form>
+        <form method="post" action="{{ url_for('admin.onb_section_move', slug=doc.slug, sid=sec.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dir" value="down">
+          <button class="btn btn-sm btn-outline-secondary" title="아래로" {% if loop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button></form>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('admin.onb_section_edit', slug=doc.slug, sid=sec.id) }}"><i class="bi bi-pencil"></i> 수정</a>
+        <form method="post" action="{{ url_for('admin.onb_section_delete', slug=doc.slug, sid=sec.id) }}" class="d-inline" onsubmit="return confirm('이 섹션을 삭제할까요?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger" title="삭제"><i class="bi bi-trash"></i></button></form>
+      </span>
+    </div>
+    <div class="card-body pb-1">{{ section_body(sec, departments, authorities_by_form) }}</div>
+  </section>
+{% else %}
+  <p class="text-muted">섹션이 없습니다. 아래에서 추가하세요.</p>
+{% endfor %}
+
+<a class="btn btn-outline-primary" href="{{ url_for('admin.onb_section_edit', slug=doc.slug, sid=0) }}"><i class="bi bi-plus-circle"></i> 섹션 추가</a>
+{% endblock %}

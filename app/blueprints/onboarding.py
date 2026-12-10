@@ -16,7 +16,7 @@ from flask_login import current_user, login_required
 
 from ..extensions import db
 from ..models import (
-    ApprovalAuthority, Department, FormTemplate, QuizAnswer, QuizAttempt, QuizQuestion,
+    ApprovalAuthority, Department, FormTemplate, OnbDoc, QuizAnswer, QuizAttempt, QuizQuestion,
     QuizSet, Scenario, ScenarioAttempt, UserMemo,
 )
 from ..services.doc_service import parse_int
@@ -25,7 +25,6 @@ from . import employee_required
 bp = Blueprint("onboarding", __name__, url_prefix="/onboarding")
 
 CONTRACT_FORMS = ("NDA", "SERVICE")
-HANDOVER_FORM_CODES = ("PROPOSAL", "EXPENSE", "CONDOLENCE", "NDA", "SERVICE")
 
 
 def _simulations_progress():
@@ -49,20 +48,41 @@ def index():
     return redirect(url_for("main.home"))
 
 
-@bp.route("/manual")
-@login_required
-def manual():
-    """회사 매뉴얼 (조직도·결재권한 매트릭스는 DB에서 조회)."""
+def doc_context():
+    """온보딩 문서의 조직도·결재권한표 블록이 쓰는 DB 데이터 (교육생·관리자 화면 공용)."""
     departments = Department.query.order_by(Department.sort_order, Department.id).all()
     authorities = (ApprovalAuthority.query.join(ApprovalAuthority.form_template)
                    .order_by(FormTemplate.id, ApprovalAuthority.min_amount).all())
     authorities_by_form = {}
     for a in authorities:
         authorities_by_form.setdefault(a.form_template, []).append(a)
+    return {"departments": departments, "authorities_by_form": authorities_by_form}
+
+
+def _published_doc(slug):
+    doc = OnbDoc.query.filter_by(slug=slug).first_or_404()
+    if not doc.is_published and not current_user.is_admin:
+        abort(404)
+    return doc
+
+
+@bp.route("/manual")
+@login_required
+def manual():
+    """회사 매뉴얼 (내용은 관리자가 수정 가능. 조직도·결재권한표 블록은 DB에서 조회)."""
     memo = UserMemo.query.filter_by(user_id=current_user.id).first()
-    return render_template("onboarding/manual.html",
-                           departments=departments,
-                           authorities_by_form=authorities_by_form, memo=memo)
+    return render_template("onboarding/doc.html", doc=_published_doc("manual"), memo=memo,
+                           show_memo=True, **doc_context())
+
+
+@bp.route("/docs/<slug>")
+@login_required
+def doc_page(slug):
+    """관리자가 만든 추가 온보딩 문서(인사 매뉴얼 등)."""
+    if slug in OnbDoc.SYSTEM_SLUGS:
+        return redirect(url_for("onboarding.manual" if slug == "manual" else "onboarding.handover"))
+    return render_template("onboarding/doc.html", doc=_published_doc(slug), memo=None,
+                           show_memo=False, **doc_context())
 
 
 MEMO_MAX_LEN = 20000
@@ -88,10 +108,9 @@ def memo_save():
 @bp.route("/handover")
 @employee_required
 def handover():
-    """가상 전임자의 인수인계서. 양식 바로가기 링크 포함."""
-    forms = {f.code: f for f in FormTemplate.query.filter(
-        FormTemplate.code.in_(HANDOVER_FORM_CODES)).all()}
-    return render_template("onboarding/handover.html", forms=forms)
+    """가상 전임자의 인수인계서 (내용은 관리자가 수정 가능)."""
+    return render_template("onboarding/doc.html", doc=_published_doc("handover"), memo=None,
+                           show_memo=False, **doc_context())
 
 
 def home_progress():

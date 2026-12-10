@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}온보딩 문서 관리{% endblock %}
+{% block content %}
+<div class="page-title">온보딩 문서 관리 <small class="text-muted fs-6">회사 매뉴얼 · 인수인계서 · 인사 매뉴얼 등 교육자에게 보여 줄 문서를 수정합니다</small></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-person-lines-fill text-primary"></i> 인사 매뉴얼 템플릿</h6>
+      <p class="small text-muted mb-2">근무·휴가·급여·복리후생·평가·인사 문서 신청·문의처 7개 섹션이 미리 채워진 문서를 만듭니다.
+        실제 규정을 적을 자리는 <code>( )</code> 안내로 비워 두며, 만든 직후에는 <strong>비공개</strong>입니다. 내용을 채운 뒤 공개하세요.</p>
+      <form method="post" action="{{ url_for('admin.onb_create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="hr">
+        <button class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> 인사 매뉴얼 템플릿 생성</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-file-earmark-plus text-primary"></i> 빈 문서 만들기</h6>
+      <p class="small text-muted mb-2">원하는 제목으로 새 문서를 만들어 직접 섹션을 추가합니다.</p>
+      <form method="post" action="{{ url_for('admin.onb_create') }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="blank">
+        <input name="title" class="form-control form-control-sm" placeholder="문서 제목 (예: 보안 가이드)" maxlength="100" required>
+        <button class="btn btn-outline-primary btn-sm text-nowrap">만들기</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+  <table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>문서</th><th>종류</th><th>섹션</th><th>공개</th><th>마지막 수정</th><th></th></tr></thead>
+    <tbody>
+      {% for d in docs %}
+      <tr>
+        <td><a class="fw-semibold" href="{{ url_for('admin.onb_doc', slug=d.slug) }}">{{ d.title }}</a>
+          {% if d.description %}<div class="small text-muted">{{ d.description }}</div>{% endif %}</td>
+        <td class="small">{{ {'MANUAL': '회사 매뉴얼', 'HANDOVER': '인수인계서', 'HR': '인사 매뉴얼'}.get(d.kind, '추가 문서') }}</td>
+        <td>{{ d.sections|length }}</td>
+        <td>{% if d.is_published %}<span class="badge text-bg-success">공개</span>{% else %}<span class="badge text-bg-secondary">비공개</span>{% endif %}</td>
+        <td class="small text-muted">{{ d.updated_at|dt }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.onb_doc', slug=d.slug) }}"><i class="bi bi-pencil-square"></i> 보기·수정</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

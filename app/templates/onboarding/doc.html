@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "onboarding/_sections.html" import section_body %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-1"><i class="bi bi-{{ 'book-half' if doc.kind == 'MANUAL' else 'journal-text' }} text-primary"></i> {{ doc.title }}</div>
+    {% if doc.description %}<p class="text-muted small mb-0">{{ doc.description }}</p>{% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.is_admin %}<a href="{{ url_for('admin.onb_doc', slug=doc.slug) }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> 수정</a>{% endif %}
+    <a href="{{ url_for('main.home') if not current_user.is_admin else url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 홈</a>
+  </div>
+</div>
+
+{% if not doc.is_published %}
+<div class="alert alert-warning small"><i class="bi bi-eye-slash"></i> 비공개 문서입니다. 교육자에게는 보이지 않습니다.</div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- 좌측 목차 (sticky) -->
+  <div class="col-lg-3 d-none d-lg-block">
+    <div class="position-sticky" style="top:72px">
+      <div class="card mb-3">
+        <div class="card-header fw-semibold small">목차</div>
+        <ol class="list-group list-group-flush small">
+          {% for sec in doc.sections %}
+            <li class="list-group-item py-2"><a href="#sec-{{ sec.id }}">{{ sec.title }}</a></li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% if show_memo %}
+      <div class="card" id="memo">
+        <div class="card-header fw-semibold small"><i class="bi bi-journal-text"></i> 내 메모장</div>
+        <form method="post" action="{{ url_for('onboarding.memo_save') }}" class="card-body p-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <textarea name="content" class="form-control form-control-sm" rows="10" maxlength="20000"
+                    placeholder="매뉴얼을 보며 궁금한 점, 기억할 내용을 자유롭게 적어 두세요.">{{ memo.content if memo }}</textarea>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <small class="text-muted">{% if memo and memo.updated_at %}마지막 저장 {{ memo.updated_at|dt }}{% else %}아직 저장 전{% endif %}</small>
+            <button class="btn btn-sm btn-primary"><i class="bi bi-save"></i> 저장</button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-9">
+    {% for sec in doc.sections %}
+      <section id="sec-{{ sec.id }}" class="card mb-3">
+        <div class="card-header fw-semibold">{{ sec.title }}</div>
+        <div class="card-body pb-1">{{ section_body(sec, departments, authorities_by_form) }}</div>
+      </section>
+    {% else %}
+      <p class="text-muted">아직 작성된 내용이 없습니다.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

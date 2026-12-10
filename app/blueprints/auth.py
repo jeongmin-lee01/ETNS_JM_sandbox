@@ -14,6 +14,8 @@ PUBLIC_DEMO_BLOCKED = {
     "admin.users", "admin.reset",
     "admin.org", "admin.positions", "admin.authorities", "admin.forms", "admin.form_edit",
     "admin.accounts", "admin.rules", "admin.scenario_edit",
+    "admin.onb_create", "admin.onb_meta", "admin.onb_delete", "admin.onb_section_edit",
+    "admin.onb_section_delete", "admin.onb_section_move",
 }
 
 

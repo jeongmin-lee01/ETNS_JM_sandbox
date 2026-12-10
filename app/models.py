@@ -552,3 +552,40 @@ class UserMemo(db.Model):
     updated_at = db.Column(db.DateTime, default=now, onupdate=now)
 
     user = db.relationship("User")
+
+
+# ---------------------------------------------------------------- 온보딩 문서(매뉴얼·인수인계서·인사 매뉴얼 등)
+class OnbDoc(db.Model):
+    """관리자가 수정할 수 있는 온보딩 문서. 섹션(제목+본문)의 모음."""
+    __tablename__ = "onb_docs"
+    MANUAL, HANDOVER, HR, CUSTOM = "MANUAL", "HANDOVER", "HR", "CUSTOM"
+    SYSTEM_SLUGS = ("manual", "handover")
+
+    id = db.Column(db.Integer, primary_key=True)
+    slug = db.Column(db.String(40), unique=True, nullable=False)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.String(300), default="")
+    kind = db.Column(db.String(20), default=CUSTOM)
+    is_published = db.Column(db.Boolean, default=True)
+    sort_order = db.Column(db.Integer, default=0)
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now)
+
+    sections = db.relationship("OnbSection", back_populates="doc", order_by="OnbSection.sort_order",
+                               cascade="all, delete-orphan")
+
+    @property
+    def is_system(self):
+        return self.slug in self.SYSTEM_SLUGS
+
+
+class OnbSection(db.Model):
+    __tablename__ = "onb_sections"
+    id = db.Column(db.Integer, primary_key=True)
+    doc_id = db.Column(db.Integer, db.ForeignKey("onb_docs.id"), nullable=False)
+    sort_order = db.Column(db.Integer, default=0)
+    title = db.Column(db.String(150), nullable=False)
+    body = db.Column(db.Text, default="")
+    block = db.Column(db.String(20), default="")  # "" | "org"(조직도 표) | "authority"(결재 권한표)
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now)
+
+    doc = db.relationship("OnbDoc", back_populates="sections")

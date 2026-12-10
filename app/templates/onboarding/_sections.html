@@ -1,0 +1,53 @@
+{# 온보딩 문서 섹션 공용 렌더링 (교육생 화면 · 관리자 화면) #}
+{% macro org_block(departments) %}
+<ul class="small mb-3">
+  {% for d in departments if d.parent_id is none %}
+    <li><strong>{{ d.name }}</strong>
+      {% set hqs = departments|selectattr('parent_id', 'equalto', d.id)|list %}
+      {% if hqs %}
+        <ul>
+        {% for h in hqs %}
+          <li>{{ h.name }} <span class="text-muted">({{ h.code }})</span>
+            {% set teams = departments|selectattr('parent_id', 'equalto', h.id)|list %}
+            {% if teams %}<ul>{% for t in teams %}<li>{{ t.name }} <span class="text-muted">({{ t.code }})</span></li>{% endfor %}</ul>{% endif %}
+          </li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro authority_block(authorities_by_form) %}
+<div class="table-responsive">
+<table class="table table-sm table-bordered mb-3">
+  <thead class="table-light">
+    <tr><th style="width:18%">문서 유형</th><th style="width:28%">금액 구간</th><th style="width:22%">최종 결재자</th><th>합의 부서</th></tr>
+  </thead>
+  <tbody>
+    {% for form, rows in authorities_by_form.items() %}
+      {% for a in rows %}
+        <tr>
+          {% if loop.first %}
+            <td rowspan="{{ rows|length }}" class="fw-semibold">{{ form.name }}<br><span class="small text-muted">[{{ form.code }}]</span></td>
+          {% endif %}
+          <td class="small">
+            {{ '{:,}'.format(a.min_amount) }} ~
+            {% if a.max_amount %}{{ '{:,}'.format(a.max_amount - 1) }}원 이하{% else %}상한 없음{% endif %}
+          </td>
+          <td><span class="badge text-bg-secondary">{{ a.final_duty.name }}</span></td>
+          <td class="small">{{ a.agreement_department.name if a.agreement_department else '-' }}</td>
+        </tr>
+      {% endfor %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{# 섹션 본문(블록 + 글) #}
+{% macro section_body(sec, departments, authorities_by_form) %}
+  {% if sec.block == 'org' %}{{ org_block(departments) }}{% elif sec.block == 'authority' %}{{ authority_block(authorities_by_form) }}{% endif %}
+  {{ sec.body|onb_body }}
+{% endmacro %}

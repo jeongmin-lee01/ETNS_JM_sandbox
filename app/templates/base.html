@@ -75,6 +75,9 @@
       <div class="nav-section">온보딩</div>
       {{ nav('onboarding.manual', '회사 매뉴얼', 'book-half') }}
       {{ nav('onboarding.handover', '인수인계서', 'journal-text') }}
+      {% for d in onb_docs if d.is_published and not d.is_system %}
+        <a class="nav-link {% if ep == 'onboarding.doc_page' and request.view_args.get('slug') == d.slug %}active{% endif %}" href="{{ url_for('onboarding.doc_page', slug=d.slug) }}"><i class="bi bi-person-lines-fill"></i> {{ d.title }}</a>
+      {% endfor %}
       {{ nav('onboarding.quizzes', '매뉴얼 이해도 퀴즈', 'patch-question-fill') }}
       <div class="nav-section">실습 시뮬레이션</div>
       {{ nav('documents.new', '새 문서 작성', 'pencil-square') }}
@@ -97,6 +100,14 @@
       {{ nav('admin.scenarios', '시나리오 · 실습결과', 'journal-check') }}
       {{ nav('admin.cycles', '사이클 관리', 'calendar-range') }}
       {{ nav('admin.quizzes', '매뉴얼 퀴즈 (AI)', 'patch-question-fill') }}
+      <div class="nav-section">온보딩 콘텐츠</div>
+      {% set onb_slug = request.view_args.get('slug') if ep.startswith('admin.onb') and request.view_args else None %}
+      <a class="nav-link {% if onb_slug == 'manual' %}active{% endif %}" href="{{ url_for('admin.onb_doc', slug='manual') }}"><i class="bi bi-book-half"></i> 회사 매뉴얼</a>
+      <a class="nav-link {% if onb_slug == 'handover' %}active{% endif %}" href="{{ url_for('admin.onb_doc', slug='handover') }}"><i class="bi bi-journal-text"></i> 인수인계서</a>
+      {% for d in onb_docs if not d.is_system %}
+        <a class="nav-link {% if onb_slug == d.slug %}active{% endif %}" href="{{ url_for('admin.onb_doc', slug=d.slug) }}"><i class="bi bi-person-lines-fill"></i> {{ d.title }}{% if not d.is_published %} <span class="badge text-bg-secondary ms-auto">비공개</span>{% endif %}</a>
+      {% endfor %}
+      <a class="nav-link {% if ep == 'admin.onb_list' %}active{% endif %}" href="{{ url_for('admin.onb_list') }}"><i class="bi bi-plus-square"></i> 문서 추가·관리</a>
       <div class="nav-section">설정</div>
       {{ nav('admin.org', '조직도 관리', 'diagram-3-fill') }}
       {{ nav('admin.positions', '직급 · 직책', 'person-badge') }}

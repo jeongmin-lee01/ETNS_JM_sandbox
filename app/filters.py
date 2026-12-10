@@ -33,3 +33,5 @@ def register_filters(app):
     app.jinja_env.filters["won"] = won
     app.jinja_env.filters["dt"] = dt
     app.jinja_env.filters["status_badge"] = status_badge
+    from .onb_render import onb_body
+    app.jinja_env.filters["onb_body"] = onb_body

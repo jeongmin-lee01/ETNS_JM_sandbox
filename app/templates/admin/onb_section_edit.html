@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}섹션 수정{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="page-title mb-0">{{ doc.title }} <small class="text-muted fs-6">{{ '섹션 수정' if sec else '섹션 추가' }}</small></div>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.onb_doc', slug=doc.slug) }}"><i class="bi bi-arrow-left"></i> 돌아가기</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form method="post" class="card"><div class="card-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label fw-semibold small">섹션 제목</label>
+        <input name="title" class="form-control" value="{{ sec.title if sec }}" maxlength="150" required></div>
+      <div class="mb-3"><label class="form-label fw-semibold small">자동 표시 블록</label>
+        <select name="block" class="form-select form-select-sm">
+          <option value="" {% if not sec or not sec.block %}selected{% endif %}>없음 (글만 표시)</option>
+          <option value="org" {% if sec and sec.block == 'org' %}selected{% endif %}>조직도 표 (글 위에 DB의 조직 구조를 자동 표시)</option>
+          <option value="authority" {% if sec and sec.block == 'authority' %}selected{% endif %}>결재 권한표 (글 위에 DB의 결재 권한을 자동 표시)</option>
+        </select></div>
+      <div class="mb-3"><label class="form-label fw-semibold small">본문</label>
+        <textarea name="body" class="form-control font-monospace" rows="20" maxlength="50000" style="font-size:13px">{{ sec.body if sec }}</textarea></div>
+      <button class="btn btn-primary"><i class="bi bi-save"></i> 저장</button>
+    </div></form>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header fw-semibold small">작성 방법</div>
+      <div class="card-body small">
+        <p class="mb-2">HTML은 쓸 수 없고, 아래 간단한 표기만 변환됩니다.</p>
+        <pre class="bg-light p-2 rounded mb-2" style="white-space:pre-wrap">빈 줄로 문단을 나눕니다.
+
+- 목록 항목
+1. 번호 목록
+  - 두 칸 들여쓰면 하위 목록
+
+**굵게**  [링크 글씨](/scenarios)
+
+&gt; 안내 박스
+!! 주의 박스</pre>
+        <p class="mb-1 fw-semibold">표</p>
+        <pre class="bg-light p-2 rounded mb-2" style="white-space:pre-wrap">| 구분 | 내용 |
+|---|---|
+| 연차 | 입사 1년 후 발생 |</pre>
+        <p class="text-muted mb-0">두 번째 줄에 <code>|---|---|</code>를 넣으면 첫 줄이 머리글이 됩니다. 없으면 왼쪽 칸이 제목 칸이 되는 2열 표가 됩니다. 링크는 <code>/</code>로 시작하는 내부 주소나 <code>https://</code> 주소만 쓸 수 있습니다.</p>
+      </div></div>
+  </div>
+</div>
+{% endblock %}

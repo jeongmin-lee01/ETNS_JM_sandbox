@@ -71,9 +71,11 @@ def create_app(config_class=Config):
         from .services.box_service import sidebar_counts
         from .blueprints.auth import demo_login_enabled, demo_users, public_demo
         if current_user.is_authenticated:
+            from .models import OnbDoc
+            onb_docs = OnbDoc.query.order_by(OnbDoc.sort_order, OnbDoc.id).all()
             return {"sidebar": sidebar_counts(current_user), "public_demo": public_demo(),
-                    "demo_switch": demo_users() if demo_login_enabled() else []}
-        return {"sidebar": {}, "demo_switch": [], "public_demo": public_demo()}
+                    "demo_switch": demo_users() if demo_login_enabled() else [], "onb_docs": onb_docs}
+        return {"sidebar": {}, "demo_switch": [], "public_demo": public_demo(), "onb_docs": []}
 
     @app.before_request
     def public_demo_guard():
@@ -111,6 +113,8 @@ def create_app(config_class=Config):
         if rls:
             click.echo(f"RLS 활성화: {len(rls)}개 테이블")
         seed_all()
+        from seeds.onboarding_content import ensure_onboarding_docs
+        ensure_onboarding_docs()
         if not no_demo and seed_demo():
             click.echo(f"더미 데이터 입력: {describe()}")
         click.echo("DB 초기화 완료")
@@ -118,6 +122,8 @@ def create_app(config_class=Config):
     with app.app_context():
         db.create_all()
         enable_row_level_security()
+        from seeds.onboarding_content import ensure_onboarding_docs
+        ensure_onboarding_docs()
         from .models import User
         if not app.config.get("TESTING") and User.query.count() == 0:
             from seeds.demo_data import seed_demo

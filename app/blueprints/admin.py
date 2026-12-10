@@ -11,7 +11,8 @@ from ..extensions import db
 from ..models import (
     AccountCode, AdminAuditLog, ApprovalAuthority, ApprovalHistory, ApprovalLine, Attachment,
     Cycle, CycleTemplate, Department, Document, Duty, Employee, FormTemplate, Notification,
-    Position, QuizAnswer, QuizAttempt, QuizQuestion, QuizSet, Scenario, ScenarioAttempt,
+    OnbDoc, OnbSection, Position, QuizAnswer, QuizAttempt, QuizQuestion, QuizSet, Scenario,
+    ScenarioAttempt,
     User, ValidationLog, ValidationRule,
 )
 from ..services import ai_quiz_service
@@ -742,3 +743,142 @@ def quiz_delete(qid):
     db.session.commit()
     flash(f"'{title}' 퀴즈를 삭제했습니다.", "info")
     return redirect(url_for("admin.quizzes"))
+
+
+# ---------------------------------------------------------------- 온보딩 콘텐츠 관리 (회사 매뉴얼·인수인계서·인사 매뉴얼)
+def _onb_doc(slug):
+    return OnbDoc.query.filter_by(slug=slug).first_or_404()
+
+
+def _renumber(doc):
+    for i, s in enumerate(sorted(doc.sections, key=lambda x: (x.sort_order or 0, x.id)), start=1):
+        s.sort_order = i
+
+
+@bp.route("/onboarding")
+@admin_required
+def onb_list():
+    docs = OnbDoc.query.order_by(OnbDoc.sort_order, OnbDoc.id).all()
+    return render_template("admin/onb_list.html", docs=docs)
+
+
+@bp.route("/onboarding/create", methods=["POST"])
+@admin_required
+def onb_create():
+    from seeds.onboarding_content import create_blank_doc, create_hr_template
+    if request.form.get("op") == "hr":
+        doc = create_hr_template()
+    else:
+        title = (request.form.get("title") or "").strip()[:100]
+        if not title:
+            flash("문서 제목을 입력하세요.", "warning")
+            return redirect(url_for("admin.onb_list"))
+        doc = create_blank_doc(title)
+    audit(f"온보딩 문서 생성: {doc.title}")
+    db.session.commit()
+    flash(f"'{doc.title}' 문서를 만들었습니다. 내용을 채운 뒤 공개로 바꾸면 교육자에게 보입니다.", "success")
+    return redirect(url_for("admin.onb_doc", slug=doc.slug))
+
+
+@bp.route("/onboarding/<slug>")
+@admin_required
+def onb_doc(slug):
+    from .onboarding import doc_context
+    return render_template("admin/onb_doc.html", doc=_onb_doc(slug), **doc_context())
+
+
+@bp.route("/onboarding/<slug>/meta", methods=["POST"])
+@admin_required
+def onb_meta(slug):
+    doc = _onb_doc(slug)
+    title = (request.form.get("title") or "").strip()[:100]
+    if not title:
+        flash("제목을 입력하세요.", "warning")
+        return redirect(url_for("admin.onb_doc", slug=slug))
+    doc.title = title
+    doc.description = (request.form.get("description") or "").strip()[:300]
+    doc.is_published = bool(request.form.get("is_published"))
+    audit(f"온보딩 문서 정보 수정: {doc.title} ({'공개' if doc.is_published else '비공개'})")
+    db.session.commit()
+    flash("저장되었습니다.", "success")
+    return redirect(url_for("admin.onb_doc", slug=slug))
+
+
+@bp.route("/onboarding/<slug>/delete", methods=["POST"])
+@admin_required
+def onb_delete(slug):
+    doc = _onb_doc(slug)
+    if doc.is_system:
+        flash("회사 매뉴얼과 인수인계서는 삭제할 수 없습니다.", "warning")
+        return redirect(url_for("admin.onb_doc", slug=slug))
+    audit(f"온보딩 문서 삭제: {doc.title}")
+    db.session.delete(doc)
+    db.session.commit()
+    flash("문서를 삭제했습니다.", "success")
+    return redirect(url_for("admin.onb_list"))
+
+
+@bp.route("/onboarding/<slug>/sections/<int:sid>", methods=["GET", "POST"])
+@admin_required
+def onb_section_edit(slug, sid):
+    """sid=0 이면 새 섹션."""
+    doc = _onb_doc(slug)
+    sec = None
+    if sid:
+        sec = db.session.get(OnbSection, sid)
+        if sec is None or sec.doc_id != doc.id:
+            abort(404)
+    if request.method == "POST":
+        title = (request.form.get("title") or "").strip()[:150]
+        if not title:
+            flash("섹션 제목을 입력하세요.", "warning")
+            return redirect(url_for("admin.onb_section_edit", slug=slug, sid=sid))
+        block = request.form.get("block", "")
+        if block not in ("", "org", "authority"):
+            block = ""
+        if sec is None:
+            sec = OnbSection(doc=doc, sort_order=len(doc.sections) + 1)
+            db.session.add(sec)
+        sec.title = title
+        sec.body = (request.form.get("body") or "")[:50000]
+        sec.block = block
+        doc.updated_at = datetime.now()
+        audit(f"온보딩 섹션 저장: {doc.title} > {sec.title}")
+        db.session.commit()
+        flash("저장되었습니다.", "success")
+        return redirect(url_for("admin.onb_doc", slug=slug) + f"#sec-{sec.id}")
+    return render_template("admin/onb_section_edit.html", doc=doc, sec=sec)
+
+
+@bp.route("/onboarding/<slug>/sections/<int:sid>/delete", methods=["POST"])
+@admin_required
+def onb_section_delete(slug, sid):
+    doc = _onb_doc(slug)
+    sec = db.session.get(OnbSection, sid)
+    if sec is None or sec.doc_id != doc.id:
+        abort(404)
+    audit(f"온보딩 섹션 삭제: {doc.title} > {sec.title}")
+    db.session.delete(sec)
+    db.session.flush()
+    db.session.refresh(doc)
+    _renumber(doc)
+    db.session.commit()
+    flash("섹션을 삭제했습니다.", "success")
+    return redirect(url_for("admin.onb_doc", slug=slug))
+
+
+@bp.route("/onboarding/<slug>/sections/<int:sid>/move", methods=["POST"])
+@admin_required
+def onb_section_move(slug, sid):
+    doc = _onb_doc(slug)
+    _renumber(doc)
+    ordered = sorted(doc.sections, key=lambda x: x.sort_order)
+    idx = next((i for i, s in enumerate(ordered) if s.id == sid), None)
+    if idx is None:
+        abort(404)
+    j = idx - 1 if request.form.get("dir") == "up" else idx + 1
+    if 0 <= j < len(ordered):
+        ordered[idx].sort_order, ordered[j].sort_order = ordered[j].sort_order, ordered[idx].sort_order
+        audit(f"온보딩 섹션 순서 변경: {doc.title} > {ordered[idx].title}")
+    db.session.commit()
+    return redirect(url_for("admin.onb_doc", slug=slug) + f"#sec-{sid}")
