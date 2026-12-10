@@ -17,7 +17,7 @@ from flask_login import current_user, login_required
 from ..extensions import db
 from ..models import (
     ApprovalAuthority, Department, FormTemplate, OnbDoc, QuizAnswer, QuizAttempt, QuizQuestion,
-    QuizSet, Scenario, ScenarioAttempt, UserMemo,
+    QuizSet, Scenario, ScenarioAttempt, UserDocMemo, UserMemo,
 )
 from ..services.doc_service import parse_int
 from . import employee_required
@@ -59,6 +59,17 @@ def doc_context():
     return {"departments": departments, "authorities_by_form": authorities_by_form}
 
 
+MEMO_SLUGS = ("manual", "handover")   # 메모장이 있는 문서
+
+
+def _memo_for(slug):
+    """현재 사용자의 문서별 메모. 매뉴얼은 예전 단일 메모(user_memos)가 있으면 이어서 보여 준다."""
+    memo = UserDocMemo.query.filter_by(user_id=current_user.id, doc_slug=slug).first()
+    if memo is None and slug == "manual":
+        return UserMemo.query.filter_by(user_id=current_user.id).first()
+    return memo
+
+
 def _published_doc(slug):
     doc = OnbDoc.query.filter_by(slug=slug).first_or_404()
     if not doc.is_published and not current_user.is_admin:
@@ -70,9 +81,8 @@ def _published_doc(slug):
 @login_required
 def manual():
     """회사 매뉴얼 (내용은 관리자가 수정 가능. 조직도·결재권한표 블록은 DB에서 조회)."""
-    memo = UserMemo.query.filter_by(user_id=current_user.id).first()
-    return render_template("onboarding/doc.html", doc=_published_doc("manual"), memo=memo,
-                           show_memo=True, **doc_context())
+    return render_template("onboarding/doc.html", doc=_published_doc("manual"),
+                           memo=_memo_for("manual"), show_memo=True, **doc_context())
 
 
 @bp.route("/docs/<slug>")
@@ -91,17 +101,20 @@ MEMO_MAX_LEN = 20000
 @bp.route("/memo", methods=["POST"])
 @login_required
 def memo_save():
-    """매뉴얼 페이지 개인 메모장 저장 (사용자당 1개, upsert)."""
+    """온보딩 문서 개인 메모장 저장 (사용자 × 문서당 1개, upsert)."""
+    slug = request.form.get("slug", "manual")
+    if slug not in MEMO_SLUGS:
+        abort(400)
     content = (request.form.get("content") or "")[:MEMO_MAX_LEN]
-    memo = UserMemo.query.filter_by(user_id=current_user.id).first()
+    memo = UserDocMemo.query.filter_by(user_id=current_user.id, doc_slug=slug).first()
     if memo is None:
-        memo = UserMemo(user_id=current_user.id)
+        memo = UserDocMemo(user_id=current_user.id, doc_slug=slug)
         db.session.add(memo)
     memo.content = content
     memo.updated_at = datetime.now()
     db.session.commit()
     flash("메모를 저장했습니다.", "success")
-    return redirect(url_for("onboarding.manual") + "#memo")
+    return redirect(url_for("onboarding.manual" if slug == "manual" else "onboarding.handover") + "#memo")
 
 
 
@@ -109,8 +122,8 @@ def memo_save():
 @employee_required
 def handover():
     """가상 전임자의 인수인계서 (내용은 관리자가 수정 가능)."""
-    return render_template("onboarding/doc.html", doc=_published_doc("handover"), memo=None,
-                           show_memo=False, **doc_context())
+    return render_template("onboarding/doc.html", doc=_published_doc("handover"),
+                           memo=_memo_for("handover"), show_memo=True, **doc_context())
 
 
 def home_progress():

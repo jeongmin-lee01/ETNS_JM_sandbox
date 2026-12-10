@@ -34,8 +34,9 @@
         <div class="card-header fw-semibold small"><i class="bi bi-journal-text"></i> 내 메모장</div>
         <form method="post" action="{{ url_for('onboarding.memo_save') }}" class="card-body p-2">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="slug" value="{{ doc.slug }}">
           <textarea name="content" class="form-control form-control-sm" rows="10" maxlength="20000"
-                    placeholder="매뉴얼을 보며 궁금한 점, 기억할 내용을 자유롭게 적어 두세요.">{{ memo.content if memo }}</textarea>
+                    placeholder="{{ '인수인계 내용 중 궁금한 점, 기억할 내용을 자유롭게 적어 두세요.' if doc.slug == 'handover' else '매뉴얼을 보며 궁금한 점, 기억할 내용을 자유롭게 적어 두세요.' }}">{{ memo.content if memo }}</textarea>
           <div class="d-flex justify-content-between align-items-center mt-2">
             <small class="text-muted">{% if memo and memo.updated_at %}마지막 저장 {{ memo.updated_at|dt }}{% else %}아직 저장 전{% endif %}</small>
             <button class="btn btn-sm btn-primary"><i class="bi bi-save"></i> 저장</button>

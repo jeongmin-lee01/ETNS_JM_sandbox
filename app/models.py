@@ -589,3 +589,16 @@ class OnbSection(db.Model):
     updated_at = db.Column(db.DateTime, default=now, onupdate=now)
 
     doc = db.relationship("OnbDoc", back_populates="sections")
+
+
+class UserDocMemo(db.Model):
+    """온보딩 문서(회사 매뉴얼·인수인계서)별 개인 메모장. 사용자 × 문서당 1개."""
+    __tablename__ = "user_doc_memos"
+    __table_args__ = (db.UniqueConstraint("user_id", "doc_slug", name="uq_user_doc_memo"),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    doc_slug = db.Column(db.String(40), nullable=False)
+    content = db.Column(db.Text, default="", nullable=False)
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now)
+
+    user = db.relationship("User")
