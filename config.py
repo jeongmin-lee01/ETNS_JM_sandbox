@@ -10,11 +10,26 @@ TMP_DIR = Path(tempfile.gettempdir())
 DATA_DIR = TMP_DIR if ON_VERCEL else BASE_DIR / "instance"
 
 
+# Vercel의 Supabase 연동은 DATABASE_URL 대신 POSTGRES_URL 등의 이름으로 환경변수를 넣어 준다.
+_DB_ENV_NAMES = ("DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL", "POSTGRES_URL_NON_POOLING")
+
+
+def _clean_query(url):
+    """연동이 붙이는 `supa=` 같은 libpq가 모르는 쿼리 파라미터를 제거한다."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    parts = urlsplit(url)
+    if not parts.query:
+        return url
+    kept = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "supa"]
+    return urlunsplit(parts._replace(query=urlencode(kept)))
+
+
 def _database_url():
-    """DATABASE_URL(Supabase 등 Postgres)이 있으면 사용, 없으면 로컬 SQLite."""
-    url = os.environ.get("DATABASE_URL", "").strip()
+    """DATABASE_URL(없으면 Vercel-Supabase 연동의 POSTGRES_URL 등)이 있으면 사용, 없으면 로컬 SQLite."""
+    url = next((v for v in (os.environ.get(n, "").strip() for n in _DB_ENV_NAMES) if v), "")
     if not url:
         return f"sqlite:///{(DATA_DIR / 'sandbox.db').as_posix()}"
+    url = _clean_query(url)
     # Supabase가 주는 postgres:// · postgresql:// 주소를 psycopg(v3) 드라이버로 연결
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
