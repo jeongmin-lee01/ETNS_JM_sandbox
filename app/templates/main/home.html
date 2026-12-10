@@ -3,6 +3,17 @@
 {% block title %}홈{% endblock %}
 {% block content %}
 <div class="page-title">안녕하세요, {{ current_user.display_name }}님 <small class="text-muted fs-6">{{ current_user.employee.full_label if current_user.employee }}</small></div>
+
+<div class="alert alert-primary d-flex align-items-start gap-3 mb-3" role="alert" id="onboardingBanner" style="background: linear-gradient(135deg, #fff5f0 0%, #fff 100%); border-color: var(--gw-primary-tint-2);">
+  <i class="bi bi-compass-fill text-primary" style="font-size:1.8rem"></i>
+  <div class="flex-grow-1">
+    <strong>신규 입사자이신가요? 온보딩부터 시작하세요.</strong>
+    <div class="small text-muted mt-1">회사 매뉴얼 · 전임자 인수인계서 · 계약서 작성 시뮬레이션이 한 자리에 있습니다.</div>
+  </div>
+  <a href="{{ url_for('onboarding.index') }}" class="btn btn-sm btn-primary"><i class="bi bi-arrow-right"></i> 온보딩 열기</a>
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+
 <div class="row g-3 mb-3">
   <div class="col-6 col-md-3"><a href="{{ url_for('boxes.box', box='pending') }}" class="card stat-card text-decoration-none"><div class="card-body"><div class="text-muted small">결재 대기</div><div class="num">{{ sidebar.pending or 0 }}</div></div></a></div>
   <div class="col-6 col-md-3"><a href="{{ url_for('boxes.box', box='rejected') }}" class="card stat-card text-decoration-none"><div class="card-body"><div class="text-muted small">반려 (재상신 필요)</div><div class="num text-danger">{{ sidebar.rejected or 0 }}</div></div></a></div>

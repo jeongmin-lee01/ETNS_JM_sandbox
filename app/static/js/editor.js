@@ -179,6 +179,9 @@
         if (msg) msg.textContent = (msg.textContent ? msg.textContent + ' ' : '') + i.message;
       }
       if (el) el.classList.add(cls);
+      // 계약서 조항 묶음에 테두리 강조
+      const wrap = document.querySelector(`[data-wrap="${i.field}"] .clause-list`);
+      if (wrap) wrap.classList.add(cls === 'is-invalid' ? 'border-danger' : 'border-warning');
     });
   }
 

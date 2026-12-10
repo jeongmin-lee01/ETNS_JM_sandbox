@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}매뉴얼 이해도 퀴즈{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-0"><i class="bi bi-patch-question-fill text-primary"></i> 매뉴얼 이해도 퀴즈</div>
+    <p class="text-muted small mb-0">회사 매뉴얼을 잘 익혔는지 확인해 보세요. 재응시 가능합니다.</p>
+  </div>
+  <a href="{{ url_for('onboarding.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 온보딩 홈</a>
+</div>
+
+<div class="row g-3">
+  {% for s in sets %}
+    {% set best = my_best.get(s.id) %}
+    <div class="col-md-6 col-lg-4 d-flex">
+      <div class="card w-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge text-bg-{{ {'초급':'success','중급':'warning','고급':'danger'}.get(s.difficulty,'secondary') }}">{{ s.difficulty }}</span>
+            {% if best %}
+              <span class="badge text-bg-primary">내 최고 {{ best.score }}점</span>
+            {% endif %}
+          </div>
+          <h5 class="card-title mb-1">{{ s.title }}</h5>
+          <p class="small text-muted mb-2">
+            {{ s.topic or '매뉴얼 전반' }} · {{ s.question_count }}문항
+          </p>
+          <div class="small text-muted flex-grow-1 mb-3">
+            {% if s.source == 'AI' %}
+              <i class="bi bi-cpu text-primary"></i> AI 생성 ({{ s.model }})
+            {% else %}
+              <i class="bi bi-list-task"></i> 큐레이션된 샘플 문항
+            {% endif %}
+          </div>
+          <form method="post" action="{{ url_for('onboarding.quiz_take', qid=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          </form>
+          <a href="{{ url_for('onboarding.quiz_take', qid=s.id) }}" class="btn btn-primary mt-auto">
+            <i class="bi bi-play-fill"></i> {{ '재응시' if best else '풀기 시작' }}
+          </a>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12">
+      <div class="card"><div class="card-body text-center text-muted py-5">
+        아직 공개된 퀴즈가 없습니다.<br>
+        <span class="small">관리자가 AI로 퀴즈를 생성하면 여기에 노출됩니다.</span>
+      </div></div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

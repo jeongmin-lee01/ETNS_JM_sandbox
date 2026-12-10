@@ -47,6 +47,25 @@
       {% endfor %}</tr>{% else %}<tr><td colspan="{{ f.columns|length }}" class="text-muted">내역 없음</td></tr>{% endfor %}
       </tbody>
     </table></div>
+  {% elif f.type == 'clauses' %}
+    {% set selected = (v or [])|list %}
+    {% set opt_map = {} %}
+    {% for o in f.options %}{% if opt_map.update({o.code: o}) %}{% endif %}{% endfor %}
+    <div class="fw-semibold mb-1">{{ f.label }}</div>
+    {% if selected %}
+      <ol class="contract-clauses mb-3">
+        {% for code in selected %}{% set o = opt_map.get(code) %}
+          {% if o %}
+            <li class="clause">
+              <strong>{{ o.label }}</strong>
+              {% if o.kind == 'toxic' %}<span class="badge text-bg-warning ms-1">독소</span>{% endif %}
+              {% if o.kind == 'required' %}<span class="badge text-bg-danger ms-1">필수</span>{% endif %}
+              {% if o.text %}<div class="small text-muted">{{ o.text }}</div>{% endif %}
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ol>
+    {% else %}<div class="text-muted mb-3">선택된 조항 없음</div>{% endif %}
   {% else %}
     <table class="table table-bordered table-doc mb-0" style="margin-top:-1px"><tr><th>{{ f.label }}</th><td>
       {% if f.type == 'number' %}{{ v|won }}{% if v is not none %}원{% endif %}
@@ -55,4 +74,20 @@
     </td></tr></table>
   {% endif %}
 {% endfor %}
+{% if doc.form_template.code in ['EMPLOYMENT', 'NDA', 'SERVICE'] %}
+  <div class="contract-signature mt-4">
+    <div class="party">
+      <div class="fw-semibold">갑 (사용자/발주)</div>
+      <div class="small">이트너스(주)</div>
+      <div class="small text-muted">기안 담당: {{ doc.drafter.name }}</div>
+      <div class="seal">직인</div>
+    </div>
+    <div class="party">
+      <div class="fw-semibold">을 (근로자/수급인)</div>
+      <div class="small">{{ (doc.data.get('party_b_name') or '').strip() or '(미입력)' }}</div>
+      <div class="small text-muted">{{ (doc.data.get('party_b_address') or '').strip() or '' }}</div>
+      <div class="seal">서명</div>
+    </div>
+  </div>
+{% endif %}
 {% endmacro %}

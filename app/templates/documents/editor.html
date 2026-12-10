@@ -23,6 +23,31 @@
       {% endfor %}
     </select>
     {% if not ref_options.get(field.name) %}<div class="form-text">연결할 수 있는 결재완료 문서가 없습니다.</div>{% endif %}
+  {% elif field.type == 'clauses' %}
+    {% set selected = (value or [])|list %}
+    <div class="clause-list" data-field="{{ field.name }}">
+      {% for opt in field.options %}
+        {% set kind = opt.kind or 'optional' %}
+        {% set bcls = {'required': 'text-bg-danger', 'toxic': 'text-bg-warning', 'optional': 'text-bg-secondary'}[kind] %}
+        {% set klabel = {'required': '필수', 'toxic': '독소', 'optional': '선택'}[kind] %}
+        <label class="clause-item d-flex align-items-start gap-2 p-2 border rounded mb-1 {% if kind == 'toxic' %}clause-toxic{% elif kind == 'required' %}clause-required{% endif %}">
+          <input type="checkbox" class="form-check-input mt-1" name="{{ field.name }}" value="{{ opt.code }}"
+                 {% if opt.code in selected %}checked{% endif %}
+                 {% if kind == 'required' %}data-required-clause="1"{% endif %}>
+          <div class="flex-grow-1">
+            <span class="badge {{ bcls }} me-1">{{ klabel }}</span>
+            <strong>{{ opt.label }}</strong>
+            {% if opt.warn %}<div class="small text-warning mt-1"><i class="bi bi-exclamation-triangle"></i> {{ opt.warn }}</div>{% endif %}
+            {% if opt.text %}<div class="small text-muted">{{ opt.text }}</div>{% endif %}
+          </div>
+        </label>
+      {% endfor %}
+    </div>
+    <div class="small text-muted mt-1">
+      <span class="badge text-bg-danger">필수</span> 반드시 선택 ·
+      <span class="badge text-bg-secondary">선택</span> 상황에 따라 ·
+      <span class="badge text-bg-warning">독소</span> 선택 시 경고 표시
+    </div>
   {% else %}
     <input type="text" class="form-control" id="{{ fid }}" name="{{ field.name }}" data-field="{{ field.name }}" value="{{ value or '' }}" placeholder="{{ field.placeholder or '' }}">
   {% endif %}

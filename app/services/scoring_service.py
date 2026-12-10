@@ -64,6 +64,23 @@ def evaluate(criteria, doc):
     if "min_version" in criteria:
         n = criteria["min_version"]
         check("반려 후 재상신 완료", (doc.version or 1) >= n, f"현재 {doc.version}차 상신")
+
+    # CONTRACT-01: 계약 조항 채점
+    if "required_clauses" in criteria or "no_toxic_clauses" in criteria:
+        clause_field = next((f for f in doc.form_template.schema.get("fields", [])
+                             if f["type"] == "clauses"), None)
+        selected = set(data.get(clause_field["name"]) or []) if clause_field else set()
+        opt_map = {o["code"]: o for o in (clause_field or {}).get("options", [])}
+        if "required_clauses" in criteria:
+            req = criteria["required_clauses"]
+            missing = [opt_map.get(c, {}).get("label", c) for c in req if c not in selected]
+            check(f"필수 계약조항 {len(req)}개 모두 포함", not missing,
+                  "누락: " + ", ".join(missing) if missing else "모든 필수 조항 포함")
+        if criteria.get("no_toxic_clauses"):
+            toxic_in = [opt_map[c]["label"] for c in selected
+                        if opt_map.get(c, {}).get("kind") == "toxic"]
+            check("독소 조항 미포함", not toxic_in,
+                  "포함된 독소 조항: " + ", ".join(toxic_in) if toxic_in else "독소 조항 없음")
     return results
 
 

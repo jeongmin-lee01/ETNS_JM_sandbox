@@ -72,6 +72,10 @@
       <a class="nav-link nav-top {% if ep == 'main.home' %}active{% endif %}" href="{{ url_for('main.home') }}"><i class="bi bi-house-door-fill"></i> 홈</a>
     {% endif %}
     {% if current_user.employee and not current_user.is_admin %}
+      <div class="nav-section">온보딩</div>
+      {{ nav('onboarding.index', '온보딩 홈', 'compass-fill') }}
+      {{ nav('onboarding.simulations', '계약서 시뮬레이션', 'pencil-square') }}
+      {{ nav('onboarding.quizzes', '매뉴얼 이해도 퀴즈', 'patch-question-fill') }}
       <a class="btn btn-primary w-100 my-2" href="{{ url_for('documents.new') }}"><i class="bi bi-pencil-square"></i> 새 문서 작성</a>
       {{ nav('main.my_report', '내 할 일', 'card-checklist', (sidebar.rejected or 0) + (sidebar.error_drafts or 0)) }}
       <div class="nav-section">문서함</div>
@@ -95,6 +99,7 @@
       {{ nav('admin.histories', '결재 이력 · 통계', 'clock-history') }}
       {{ nav('admin.scenarios', '시나리오 · 실습결과', 'journal-check') }}
       {{ nav('admin.cycles', '사이클 관리', 'calendar-range') }}
+      {{ nav('admin.quizzes', '매뉴얼 퀴즈 (AI)', 'patch-question-fill') }}
       <div class="nav-section">설정</div>
       {{ nav('admin.org', '조직도 관리', 'diagram-3-fill') }}
       {{ nav('admin.positions', '직급 · 직책', 'person-badge') }}

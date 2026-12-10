@@ -1,4 +1,4 @@
-"""초기 데이터: 가상 회사 '샌드박스(주)' 조직도, 직급, 양식, 권한, 시나리오, 검증 규칙.
+"""초기 데이터: 가상 회사 '이트너스(주)' 조직도, 직급, 양식, 권한, 시나리오, 검증 규칙.
 
 기본 계정 (교육용 테스트 계정 — 운영 환경에서는 반드시 변경)
   관리자 : admin / admin1234
@@ -181,6 +181,146 @@ FORMS = [
             ],
         },
     },
+    # ---- CONTRACT-01: 회사 계약서 종합 실습 ----------------------------
+    # 공통 설계 메모:
+    #  · 당사자(갑/을) 정보는 각 양식 상단에 공통으로 배치
+    #  · 핵심 조항은 신규 field type "clauses" 로 조합(필수/선택/독소 뱃지)
+    #  · 결재선은 기존 매트릭스 사용(법무 합의: 총무팀=GA)
+    {
+        "code": "EMPLOYMENT", "name": "근로계약서", "type_code": "EMP",
+        "description": "신규 입사자와 체결하는 근로계약서 (주민번호·근로조건 확인서 등 증빙 첨부)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "annual_salary"},
+            "fields": [
+                {"name": "party_b_name", "label": "근로자(을) 성명", "type": "text", "required": True},
+                {"name": "party_b_birth", "label": "근로자 생년월일", "type": "date", "required": True,
+                 "future_ok": True},
+                {"name": "party_b_address", "label": "근로자 주소", "type": "text", "required": True},
+                {"name": "position_title", "label": "직무 / 직위", "type": "text", "required": True,
+                 "placeholder": "예: 백엔드 개발자 / 사원"},
+                {"name": "contract_type", "label": "계약 형태", "type": "select", "required": True,
+                 "options": ["기간의 정함 없음(정규직)", "기간의 정함 있음(계약직)"]},
+                {"name": "start_date", "label": "근로개시일", "type": "date", "required": True,
+                 "future_ok": True},
+                {"name": "end_date", "label": "계약종료일 (계약직만)", "type": "date", "future_ok": True,
+                 "help": "정규직은 비워두세요."},
+                {"name": "probation_months", "label": "수습기간(개월)", "type": "number",
+                 "help": "근로기준법상 최대 3개월 권장. 수습 없을 경우 0 입력."},
+                {"name": "work_place", "label": "근무 장소", "type": "text", "required": True,
+                 "placeholder": "예: 서울특별시 강남구 본사 사무실"},
+                {"name": "work_hours", "label": "근로시간 / 휴게", "type": "textarea", "required": True,
+                 "rows": 2, "placeholder": "예: 09:00~18:00 (휴게 12:00~13:00), 주 40시간"},
+                {"name": "annual_salary", "label": "연봉(원)", "type": "number", "required": True,
+                 "help": "2026년 최저임금 월 환산(약 209만원) 기준으로 연 2,520만원 이상을 권장합니다."},
+                {"name": "clauses", "label": "계약 조항 선택", "type": "clauses", "required": True,
+                 "help": "필수 조항은 반드시 포함해야 하며, 독소 조항 선택 시 경고가 표시됩니다.",
+                 "options": [
+                     {"code": "term", "label": "제1조 근로계약기간", "kind": "required"},
+                     {"code": "duty", "label": "제2조 근무장소 및 담당업무", "kind": "required"},
+                     {"code": "hours", "label": "제3조 근로시간 및 휴게", "kind": "required"},
+                     {"code": "wage", "label": "제4조 임금의 구성·계산·지급", "kind": "required"},
+                     {"code": "holiday", "label": "제5조 휴일 및 휴가", "kind": "required"},
+                     {"code": "insurance", "label": "제6조 사회보험 가입", "kind": "required"},
+                     {"code": "severance", "label": "제7조 퇴직금", "kind": "required"},
+                     {"code": "overtime_pay", "label": "연장·야간·휴일근로 가산수당", "kind": "optional"},
+                     {"code": "welfare", "label": "복리후생 (중식·교통비 지원 등)", "kind": "optional"},
+                     {"code": "education", "label": "교육훈련 및 자기계발비 지원", "kind": "optional"},
+                     {"code": "noncompete3y", "label": "퇴사 후 3년 경업금지(위약벌 1억원)", "kind": "toxic",
+                      "warn": "경업금지는 통상 1년 이내, 보상 대가 없는 위약벌은 무효 소지가 큽니다."},
+                     {"code": "wage_cut", "label": "회사 사정 악화 시 급여 삭감·미지급 가능", "kind": "toxic",
+                      "warn": "일방적 임금 삭감 조항은 근로기준법 위반입니다."},
+                     {"code": "ip_personal", "label": "근무 중 개인 시간 저작물도 회사 귀속", "kind": "toxic",
+                      "warn": "직무와 무관한 개인 저작물까지 포함하면 저작권법상 다툼 소지가 큽니다."},
+                 ]},
+                {"name": "special_terms", "label": "특약사항", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
+    {
+        "code": "NDA", "name": "비밀유지계약서(NDA)", "type_code": "NDA",
+        "description": "외부 업체·개인과 체결하는 비밀유지계약서 (사업자등록증 등 첨부)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "penalty_amount"},
+            "fields": [
+                {"name": "party_b_name", "label": "상대방(을) 상호/성명", "type": "text", "required": True},
+                {"name": "party_b_regno", "label": "상대방 사업자번호/주민번호", "type": "text", "required": True,
+                 "placeholder": "예: 123-45-67890"},
+                {"name": "party_b_address", "label": "상대방 주소", "type": "text", "required": True},
+                {"name": "purpose", "label": "계약 목적", "type": "textarea", "required": True, "rows": 2,
+                 "placeholder": "예: OO 프로젝트 수행을 위한 기술자료 공유"},
+                {"name": "scope", "label": "비밀정보의 범위", "type": "textarea", "required": True, "rows": 3,
+                 "placeholder": "예: 설계도, 소스코드, 고객 명단, 가격 정보 등"},
+                {"name": "contract_date", "label": "계약 체결일", "type": "date", "required": True,
+                 "future_ok": True},
+                {"name": "term_months", "label": "비밀유지 유효기간(개월)", "type": "number", "required": True,
+                 "help": "통상 24~60개월. 60개월 초과 시 경고가 발생합니다."},
+                {"name": "penalty_amount", "label": "위약금(원)", "type": "number",
+                 "help": "위약금이 없다면 0 입력. 과도한 위약금은 무효 소지."},
+                {"name": "clauses", "label": "계약 조항 선택", "type": "clauses", "required": True,
+                 "options": [
+                     {"code": "nda_def", "label": "제1조 비밀정보의 정의", "kind": "required"},
+                     {"code": "nda_obl", "label": "제2조 비밀유지 의무", "kind": "required"},
+                     {"code": "nda_use", "label": "제3조 사용 제한(목적 외 사용 금지)", "kind": "required"},
+                     {"code": "nda_return", "label": "제4조 계약 종료 시 자료 반환·파기", "kind": "required"},
+                     {"code": "nda_term", "label": "제5조 유효기간", "kind": "required"},
+                     {"code": "nda_exception", "label": "제6조 예외사항(공지 정보·독자 개발 등)", "kind": "required"},
+                     {"code": "nda_gov", "label": "분쟁 시 준거법·관할법원", "kind": "optional"},
+                     {"code": "nda_audit", "label": "비밀정보 관리 상태 감사권", "kind": "optional"},
+                     {"code": "nda_perpetual", "label": "비밀유지 의무 영구 지속", "kind": "toxic",
+                      "warn": "영구 비밀유지는 통상 무효. 5년 이내가 적정."},
+                     {"code": "nda_unlimited", "label": "위약벌 무한 책임(상한 없음)", "kind": "toxic",
+                      "warn": "손해액 상한 없는 위약벌은 분쟁 소지가 큽니다."},
+                 ]},
+                {"name": "special_terms", "label": "특약사항", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
+    {
+        "code": "SERVICE", "name": "용역계약서", "type_code": "SVC",
+        "description": "외주 용역/도급 계약서 (견적서·사업자등록증 첨부)",
+        "requires_attachment": True,
+        "schema": {
+            "amount": {"field": "contract_amount"},
+            "fields": [
+                {"name": "party_b_name", "label": "수급인(을) 상호", "type": "text", "required": True},
+                {"name": "party_b_regno", "label": "수급인 사업자번호", "type": "text", "required": True},
+                {"name": "party_b_address", "label": "수급인 주소", "type": "text", "required": True},
+                {"name": "project_name", "label": "용역명", "type": "text", "required": True,
+                 "placeholder": "예: 코퍼레이트 홈페이지 리뉴얼 디자인"},
+                {"name": "scope_of_work", "label": "용역 범위", "type": "textarea", "required": True, "rows": 3,
+                 "placeholder": "예: 메인·서브 페이지 디자인, 반응형, 최대 3회 수정"},
+                {"name": "deliverables", "label": "산출물", "type": "textarea", "required": True, "rows": 2,
+                 "placeholder": "예: Figma 원본 파일, 이미지 리소스 ZIP"},
+                {"name": "period_start", "label": "용역 시작일", "type": "date", "required": True,
+                 "future_ok": True},
+                {"name": "period_end", "label": "용역 종료일", "type": "date", "required": True,
+                 "future_ok": True},
+                {"name": "contract_amount", "label": "계약 금액(원, VAT 포함)", "type": "number", "required": True},
+                {"name": "payment_terms", "label": "지급 조건", "type": "select", "required": True,
+                 "options": ["계약금 50% / 잔금 50%", "선금 30% / 중도금 30% / 잔금 40%",
+                             "용역 완료 후 일시 지급", "월정액"]},
+                {"name": "clauses", "label": "계약 조항 선택", "type": "clauses", "required": True,
+                 "options": [
+                     {"code": "svc_scope", "label": "제1조 용역의 범위와 산출물", "kind": "required"},
+                     {"code": "svc_period", "label": "제2조 용역 수행 기간", "kind": "required"},
+                     {"code": "svc_price", "label": "제3조 대금 및 지급 조건", "kind": "required"},
+                     {"code": "svc_quality", "label": "제4조 검수 및 하자 보수", "kind": "required"},
+                     {"code": "svc_ip", "label": "제5조 산출물 지식재산권 귀속", "kind": "required"},
+                     {"code": "svc_conf", "label": "제6조 비밀유지", "kind": "required"},
+                     {"code": "svc_change", "label": "변경 및 추가 작업 정산 기준", "kind": "optional"},
+                     {"code": "svc_subcontract", "label": "재위탁 금지 또는 사전승인", "kind": "optional"},
+                     {"code": "svc_delay", "label": "지연배상금 (일 0.1% / 계약금액의 10% 상한)", "kind": "optional"},
+                     {"code": "svc_unlimited_rev", "label": "횟수 제한 없는 무제한 수정 요구", "kind": "toxic",
+                      "warn": "무제한 수정 조항은 수급인에게 과도한 부담. 분쟁의 주요 원인."},
+                     {"code": "svc_no_ip_split", "label": "기존 저작물 포함 모든 IP 발주사 귀속", "kind": "toxic",
+                      "warn": "수급인 사전 저작물까지 포함하면 저작권법 위반 소지."},
+                 ]},
+                {"name": "special_terms", "label": "특약사항", "type": "textarea", "rows": 2},
+            ],
+        },
+    },
 ]
 
 # (양식, 최소, 최대(미만), 최종결재 직책, 합의부서코드)
@@ -200,6 +340,12 @@ AUTHORITIES = [
     ("MEDICAL", 500_000, None, "본부장", "HR"),
     ("TUITION", 0, 2_000_000, "팀장", "HR"),
     ("TUITION", 2_000_000, None, "본부장", "HR"),
+    # CONTRACT-01: 계약서 결재 권한 — 법무 역할은 총무팀(GA)이 수행
+    ("EMPLOYMENT", 0, None, "본부장", "HR"),       # 근로계약은 본부장 결재 + 인사팀 합의
+    ("NDA", 0, None, "팀장", "GA"),                # NDA는 팀장 전결 + 총무(법무) 합의
+    ("SERVICE", 0, 10_000_000, "팀장", "GA"),      # 소액 용역은 팀장 + 총무 합의
+    ("SERVICE", 10_000_000, 50_000_000, "본부장", "GA"),
+    ("SERVICE", 50_000_000, None, "대표", "GA"),
 ]
 
 VALIDATION_RULES = [
@@ -216,6 +362,14 @@ VALIDATION_RULES = [
     ("VAL-11", "부가세 계산 오류", "WARNING", "부가세는 공급가액의 10%여야 합니다."),
     ("VAL-12", "첨부파일 누락", "ERROR", "증빙 첨부파일이 필요한 문서입니다."),
     ("VAL-13", "합의 부서 누락", "ERROR", "해당 금액은 지정 부서의 합의가 필요합니다."),
+    # CONTRACT-01: 계약서 전용 검증
+    ("VAL-20", "필수 계약조항 누락", "ERROR", "계약서에 필수 조항이 모두 포함되어야 합니다."),
+    ("VAL-21", "독소 조항 포함", "WARNING", "법률상 분쟁 소지가 있는 조항이 포함되어 있습니다."),
+    ("VAL-22", "최저임금 미달", "ERROR", "연봉이 최저임금(월 2,096,270원, 연 2,515,524원) 미만입니다."),
+    ("VAL-23", "수습기간 과다", "WARNING", "수습기간은 근로기준법상 통상 3개월 이내가 적정합니다."),
+    ("VAL-24", "NDA 유효기간 과다", "WARNING", "비밀유지 유효기간은 통상 60개월(5년) 이내가 적정합니다."),
+    ("VAL-25", "계약기간 역순", "ERROR", "종료일이 시작일보다 앞설 수 없습니다."),
+    ("VAL-26", "계약직 종료일 누락", "ERROR", "계약직은 계약종료일을 반드시 입력해야 합니다."),
 ]
 
 CYCLE_TEMPLATES = [
@@ -364,6 +518,61 @@ SCENARIOS = [
             "debit_credit_balanced": True, "final_duty": "본부장", "agreement_department": "재무팀",
         },
     },
+    # ---- CONTRACT-01: 계약서 작성 시나리오 --------------------------------
+    {
+        "title": "신규 백엔드 개발자 근로계약 체결", "difficulty": "중급", "form": "EMPLOYMENT",
+        "description": (
+            "다음 달 1일자로 입사하는 백엔드 개발자와 근로계약을 체결합니다.\n"
+            "- 성명: 조은결 (1998년생)\n- 직무: 백엔드 개발자 / 사원\n- 근무지: 서울특별시 강남구 본사\n"
+            "- 연봉: 42,000,000원 (수습 3개월 포함)\n- 정규직\n\n"
+            "근로계약서를 작성하여 상신하세요. 근로기준법상 필수 조항 7개를 모두 포함해야 하며, "
+            "독소 조항을 선택하면 경고가 발생합니다. 인사팀 합의가 필요합니다."
+        ),
+        "learning_points": "근로기준법 필수조항, 최저임금·수습기간 검증, 독소조항 식별",
+        "criteria": {
+            "title_keywords": ["근로계약"], "total_amount": 42000000,
+            "field_equals": {"contract_type": "기간의 정함 없음(정규직)"},
+            "required_clauses": ["term", "duty", "hours", "wage", "holiday", "insurance", "severance"],
+            "no_toxic_clauses": True, "attachment_required": True,
+            "final_duty": "본부장", "agreement_department": "인사팀",
+        },
+    },
+    {
+        "title": "외주 디자인업체 NDA 체결", "difficulty": "초급", "form": "NDA",
+        "description": (
+            "홈페이지 리뉴얼 프로젝트에 참여할 디자인 업체와 비밀유지계약을 체결합니다.\n"
+            "- 상대방: (주)브랜드랩 (123-45-67890)\n- 소재지: 서울특별시 마포구 상암동\n"
+            "- 목적: 홈페이지 리뉴얼 프로젝트 자료 공유\n- 유효기간: 36개월\n\n"
+            "NDA는 통상 5년 이내로 유효기간을 설정하고, 영구 비밀유지·무한 위약벌 등 "
+            "독소 조항을 피하세요. 법무를 담당하는 총무팀 합의가 필요합니다."
+        ),
+        "learning_points": "NDA 필수 6개 조항, 유효기간 산정(5년 이내), 영구 비밀유지·무한 위약벌 회피",
+        "criteria": {
+            "title_keywords": ["NDA", "비밀유지"],
+            "required_clauses": ["nda_def", "nda_obl", "nda_use", "nda_return", "nda_term", "nda_exception"],
+            "no_toxic_clauses": True, "attachment_required": True,
+            "final_duty": "팀장", "agreement_department": "총무팀",
+        },
+    },
+    {
+        "title": "홈페이지 디자인 용역계약 (2,500만원)", "difficulty": "고급", "form": "SERVICE",
+        "description": (
+            "(주)브랜드랩과 체결한 NDA가 승인된 후, 실제 용역계약서를 작성합니다.\n"
+            "- 수급인: (주)브랜드랩 (123-45-67890)\n- 용역명: 코퍼레이트 홈페이지 리뉴얼 디자인\n"
+            "- 기간: 2027-01-01 ~ 2027-03-31\n- 계약금액: 25,000,000원 (VAT 포함)\n"
+            "- 지급: 선금 30% / 중도금 30% / 잔금 40%\n\n"
+            "1,000만원 이상 용역은 본부장 결재와 총무팀(법무) 합의가 필요합니다. "
+            "'무제한 수정' 같은 독소 조항은 수급인에게 과도한 부담이니 피하세요."
+        ),
+        "learning_points": "용역계약 필수 6개 조항, 지식재산권 귀속, 무제한 수정·IP 독소조항 회피",
+        "criteria": {
+            "title_keywords": ["용역"], "total_amount": 25000000,
+            "field_equals": {"payment_terms": "선금 30% / 중도금 30% / 잔금 40%"},
+            "required_clauses": ["svc_scope", "svc_period", "svc_price", "svc_quality", "svc_ip", "svc_conf"],
+            "no_toxic_clauses": True, "attachment_required": True,
+            "final_duty": "본부장", "agreement_department": "총무팀",
+        },
+    },
 ]
 
 
@@ -371,7 +580,7 @@ def seed_all():
     if Company.query.first():
         return
 
-    company = Company(name="샌드박스(주)")
+    company = Company(name="이트너스(주)")
     db.session.add(company)
 
     positions = {}

@@ -451,3 +451,92 @@ class AdminAuditLog(db.Model):
     created_at = db.Column(db.DateTime, default=now)
 
     user = db.relationship("User")
+
+
+# ---------------------------------------------------------------- QUIZ (매뉴얼 이해도)
+class QuizSet(db.Model):
+    """관리자가 생성한 매뉴얼 이해도 퀴즈 세트."""
+    __tablename__ = "quiz_sets"
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    topic = db.Column(db.String(100), default="")  # 주제 (예: 결재 권한, 계정과목)
+    difficulty = db.Column(db.String(10), default="초급")
+    source = db.Column(db.String(20), default="AI")  # AI / FALLBACK / MANUAL
+    model = db.Column(db.String(50), default="")     # 실제 사용 모델명
+    created_by = db.Column(db.Integer, db.ForeignKey("users.id"))
+    is_published = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=now)
+
+    creator = db.relationship("User")
+    questions = db.relationship("QuizQuestion", back_populates="quiz_set",
+                                order_by="QuizQuestion.sort_order",
+                                cascade="all, delete-orphan")
+    attempts = db.relationship("QuizAttempt", back_populates="quiz_set",
+                               cascade="all, delete-orphan")
+
+    @property
+    def question_count(self):
+        return len(self.questions)
+
+    @property
+    def attempt_count(self):
+        return QuizAttempt.query.filter_by(quiz_set_id=self.id,
+                                           status=QuizAttempt.SUBMITTED).count()
+
+    @property
+    def avg_score(self):
+        subs = [a.score for a in self.attempts if a.status == QuizAttempt.SUBMITTED and a.score is not None]
+        return round(sum(subs) / len(subs), 1) if subs else None
+
+
+class QuizQuestion(db.Model, JsonMixin):
+    """개별 4지선다 문항."""
+    __tablename__ = "quiz_questions"
+    id = db.Column(db.Integer, primary_key=True)
+    quiz_set_id = db.Column(db.Integer, db.ForeignKey("quiz_sets.id"), nullable=False)
+    sort_order = db.Column(db.Integer, default=0)
+    question = db.Column(db.Text, nullable=False)
+    choices_json = db.Column(db.Text, nullable=False)  # ["A", "B", "C", "D"]
+    correct_index = db.Column(db.Integer, nullable=False)
+    explanation = db.Column(db.Text, default="")
+
+    quiz_set = db.relationship("QuizSet", back_populates="questions")
+
+    @property
+    def choices(self):
+        return self._load(self.choices_json, [])
+
+
+class QuizAttempt(db.Model):
+    """교육자의 응시 기록."""
+    __tablename__ = "quiz_attempts"
+    IN_PROGRESS, SUBMITTED = "IN_PROGRESS", "SUBMITTED"
+    STATUS_LABELS = {IN_PROGRESS: "진행 중", SUBMITTED: "완료"}
+
+    id = db.Column(db.Integer, primary_key=True)
+    quiz_set_id = db.Column(db.Integer, db.ForeignKey("quiz_sets.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    status = db.Column(db.String(20), default=IN_PROGRESS)
+    score = db.Column(db.Integer)         # 0~100
+    correct_count = db.Column(db.Integer, default=0)
+    total_count = db.Column(db.Integer, default=0)
+    started_at = db.Column(db.DateTime, default=now)
+    submitted_at = db.Column(db.DateTime)
+
+    quiz_set = db.relationship("QuizSet", back_populates="attempts")
+    user = db.relationship("User")
+    answers = db.relationship("QuizAnswer", back_populates="attempt",
+                              cascade="all, delete-orphan")
+
+
+class QuizAnswer(db.Model):
+    """응시 시 각 문항별 선택."""
+    __tablename__ = "quiz_answers"
+    id = db.Column(db.Integer, primary_key=True)
+    attempt_id = db.Column(db.Integer, db.ForeignKey("quiz_attempts.id"), nullable=False)
+    question_id = db.Column(db.Integer, db.ForeignKey("quiz_questions.id"), nullable=False)
+    chosen_index = db.Column(db.Integer, nullable=False)
+    is_correct = db.Column(db.Boolean, default=False)
+
+    attempt = db.relationship("QuizAttempt", back_populates="answers")
+    question = db.relationship("QuizQuestion")

@@ -11,8 +11,10 @@ from ..extensions import db
 from ..models import (
     AccountCode, AdminAuditLog, ApprovalAuthority, ApprovalHistory, ApprovalLine, Attachment,
     Cycle, CycleTemplate, Department, Document, Duty, Employee, FormTemplate, Notification,
-    Position, Scenario, ScenarioAttempt, User, ValidationLog, ValidationRule,
+    Position, QuizAnswer, QuizAttempt, QuizQuestion, QuizSet, Scenario, ScenarioAttempt,
+    User, ValidationLog, ValidationRule,
 )
+from ..services import ai_quiz_service
 from ..services import approval_service as apv
 from ..services import notification_service as noti
 from ..services.box_service import apply_filters
@@ -639,3 +641,104 @@ def _delete_docs(doc_ids):
     ValidationLog.query.filter(ValidationLog.document_id.in_(doc_ids)).update(
         {"document_id": None}, synchronize_session=False)
     Document.query.filter(Document.id.in_(doc_ids)).delete(synchronize_session=False)
+
+
+# ================================================================
+# QUIZ-01~03: 매뉴얼 이해도 퀴즈 (AI 생성)
+# ================================================================
+@bp.route("/quizzes")
+@admin_required
+def quizzes():
+    sets = QuizSet.query.order_by(QuizSet.created_at.desc()).all()
+    api_configured = bool((current_app.config.get("ANTHROPIC_API_KEY")
+                           or __import__("os").environ.get("ANTHROPIC_API_KEY") or "").strip())
+    return render_template("admin/quizzes.html", sets=sets, api_configured=api_configured)
+
+
+@bp.route("/quizzes/new", methods=["GET", "POST"])
+@admin_required
+def quiz_new():
+    """AI에게 문항 생성을 요청한 뒤 미리보기 후 저장한다."""
+    if request.method == "POST":
+        title = (request.form.get("title") or "").strip() or "매뉴얼 이해도 퀴즈"
+        topic = (request.form.get("topic") or "").strip()
+        difficulty = request.form.get("difficulty") or "초급"
+        count = max(1, min(20, parse_int(request.form.get("count")) or 5))
+        action = request.form.get("action")
+
+        if action == "generate":
+            # AI 호출 → 미리보기 화면으로
+            manual = ai_quiz_service.build_manual_text()
+            try:
+                result = ai_quiz_service.generate(manual, topic, difficulty, count)
+            except Exception as e:  # noqa: BLE001
+                flash(f"문항 생성 실패: {e}", "danger")
+                return render_template("admin/quiz_new.html",
+                                       form={"title": title, "topic": topic,
+                                             "difficulty": difficulty, "count": count})
+            return render_template("admin/quiz_new.html",
+                                   form={"title": title, "topic": topic,
+                                         "difficulty": difficulty, "count": count},
+                                   preview=result)
+
+        if action == "save":
+            # hidden input으로 넘어온 generated JSON을 저장
+            payload = request.form.get("generated_json") or ""
+            try:
+                data = json.loads(payload)
+            except json.JSONDecodeError:
+                flash("저장할 문항 데이터가 손상되었습니다. 다시 생성하세요.", "danger")
+                return redirect(url_for("admin.quiz_new"))
+            source = request.form.get("source") or "AI"
+            model = request.form.get("model") or ""
+            qset = QuizSet(title=title, topic=topic, difficulty=difficulty,
+                           source=source, model=model, created_by=current_user.id,
+                           is_published=True)
+            db.session.add(qset)
+            db.session.flush()
+            for i, q in enumerate(data.get("questions") or []):
+                db.session.add(QuizQuestion(
+                    quiz_set_id=qset.id, sort_order=i,
+                    question=q.get("question", "").strip(),
+                    choices_json=json.dumps(q.get("choices") or [], ensure_ascii=False),
+                    correct_index=int(q.get("correct_index") or 0),
+                    explanation=(q.get("explanation") or "").strip(),
+                ))
+            audit(f"퀴즈 생성 [{qset.id}] '{title}' {len(data.get('questions') or [])}문항 (source={source})")
+            db.session.commit()
+            flash(f"퀴즈 '{title}' 저장 완료 ({qset.question_count}문항)", "success")
+            return redirect(url_for("admin.quiz_detail", qid=qset.id))
+
+    return render_template("admin/quiz_new.html")
+
+
+@bp.route("/quizzes/<int:qid>")
+@admin_required
+def quiz_detail(qid):
+    qset = QuizSet.query.get_or_404(qid)
+    attempts = (QuizAttempt.query.filter_by(quiz_set_id=qid, status=QuizAttempt.SUBMITTED)
+                .order_by(QuizAttempt.submitted_at.desc()).all())
+    return render_template("admin/quiz_detail.html", qset=qset, attempts=attempts)
+
+
+@bp.route("/quizzes/<int:qid>/toggle", methods=["POST"])
+@admin_required
+def quiz_toggle(qid):
+    qset = QuizSet.query.get_or_404(qid)
+    qset.is_published = not qset.is_published
+    audit(f"퀴즈 공개 상태 변경 [{qid}] → {'공개' if qset.is_published else '비공개'}")
+    db.session.commit()
+    flash(f"'{qset.title}' {'공개' if qset.is_published else '비공개'} 처리했습니다.", "info")
+    return redirect(url_for("admin.quiz_detail", qid=qid))
+
+
+@bp.route("/quizzes/<int:qid>/delete", methods=["POST"])
+@admin_required
+def quiz_delete(qid):
+    qset = QuizSet.query.get_or_404(qid)
+    title = qset.title
+    db.session.delete(qset)
+    audit(f"퀴즈 삭제 [{qid}] '{title}'")
+    db.session.commit()
+    flash(f"'{title}' 퀴즈를 삭제했습니다.", "info")
+    return redirect(url_for("admin.quizzes"))

@@ -69,7 +69,7 @@
 | ORG-04 | 사원 등록: 이름, 소속, 직급, 직책, 계정 매핑(교육자 or 가상) | P0 |
 | ORG-05 | **결재 권한 매트릭스**: 문서유형 × 금액구간 × 최종결재 직책 설정 (예: 지출 100만원 미만 팀장 전결, 1,000만원 미만 본부장, 이상 대표이사) | P0 |
 | ORG-06 | 조직도 트리 화면에서 사원 검색 및 결재선 지정 시 선택 | P0 |
-| ORG-07 | 기본 시드 데이터: 가상 회사 "샌드박스(주)" 조직도 30~50명 자동 생성 | P0 |
+| ORG-07 | 기본 시드 데이터: 가상 회사 "이트너스(주)" 조직도 30~50명 자동 생성 | P0 |
 | ORG-08 | 부재/대결자 설정 (결재자 부재 시 대리 결재) | P2 |
 
 ### 3.3 전자결재 문서 (DOC)
@@ -212,6 +212,58 @@
 - 검증 규칙은 `validation_rules` 테이블에 저장하여 관리자가 활성/비활성·메시지 수정 가능 (P1).
 - 오류는 해당 입력 필드 옆에 빨간색, 경고는 주황색으로 표시. 경고는 "확인 후 상신" 가능.
 - 모든 검증 결과는 `validation_logs`에 저장하여 교육자별 오류 통계에 활용.
+
+### 3.11 온보딩 (ONB)
+신규 입사자(교육자)가 로그인 후 가장 먼저 접하는 **허브 페이지**. 전자결재 실습에 들어가기 전에 "이 회사가 어떻게 돌아가는가"를 익히는 공간이다. **회사 매뉴얼과 인수인계서는 온보딩 홈 한 페이지에 탭으로 통합**되고, 시뮬레이션은 온보딩의 하위 기능으로서 별도 페이지에서 실습을 진행한다.
+
+| 기능 | 위치 | 성격 | 핵심 내용 |
+|---|---|---|---|
+| **회사 매뉴얼** | `/onboarding` → 기본 탭 | 읽기 전용 | 이트너스(주) 소개, 조직도, 전자결재 기본 규정, 결재 권한 매트릭스, 계정과목 사용 가이드, 복리후생 규정, 계약서 작성 원칙 |
+| **인수인계서** | `/onboarding` → 두 번째 탭 | 읽기 전용 | 가상 전임자가 신규 입사자에게 남긴 담당업무·거래처·자주 쓰는 양식·주의사항. 각 항목에서 해당 문서 작성 화면으로 바로 이동 |
+| **계약서 시뮬레이션** | `/onboarding/simulations` | 실습 진입점 | 계약서 양식(EMPLOYMENT/NDA/SERVICE) 소속 시나리오 묶음. 온보딩 홈 상단 CTA 또는 사이드바에서 진입 |
+
+| ID | 요구사항 | 우선순위 |
+|---|---|---|
+| ONB-01 | `/onboarding` 홈: **상단에 "계약서 시뮬레이션 바로가기" CTA 카드**(진행도 N/M 뱃지 포함), 그 아래 `[회사 매뉴얼 / 인수인계서]` 탭으로 전환 | P0 |
+| ONB-02 | 회사 매뉴얼 탭: 섹션별 sticky 목차 + 본문. 조직도·결재권한 매트릭스는 실제 DB 값을 조회해 렌더(시드와 불일치 방지) | P0 |
+| ONB-03 | 인수인계서 탭: 담당업무, 거래처 목록, 자주 기안하는 양식, 즐겨 쓰는 결재선, 자주 하는 실수 섹션. 양식/문서 바로가기 링크 포함 | P0 |
+| ONB-04 | 시뮬레이션 묶음(별도 라우트 `/onboarding/simulations`): 계약서 양식(EMPLOYMENT/NDA/SERVICE) 소속 시나리오를 묶어서 노출 | P0 |
+| ONB-05 | 좌측 사이드바 교육자 메뉴에 "온보딩" 섹션: `온보딩 홈` + `계약서 시뮬레이션` 2개만 노출 (관리자에게는 숨김) | P0 |
+| ONB-06 | TRAINEE 홈 대시보드에 "신규 입사자이신가요? 온보딩 시작하기" 배너 노출(닫기 가능) | P1 |
+| ONB-07 | `/onboarding#handover` 해시로 직접 진입 시 인수인계서 탭 자동 활성화 | P2 |
+
+> ⚠️ ONB는 **실제 결재 데이터를 만들지 않는 읽기성 콘텐츠 허브**다. 시뮬레이션 진입은 기존 `/scenarios/*`·`/documents/new?form=*` 라우트로 그대로 연결하므로 결재·검증·채점 로직은 중복 없이 재사용한다.
+
+### 3.13 매뉴얼 이해도 퀴즈 (QUIZ)
+온보딩 매뉴얼을 잘 익혔는지 확인하기 위한 **AI 생성 객관식 퀴즈** 시스템. 관리자가 매뉴얼 본문을 바탕으로 AI에게 문제 세트를 생성시키고, 교육자가 풀면 자동 채점된다.
+
+| ID | 요구사항 | 우선순위 |
+|---|---|---|
+| QUIZ-01 | 관리자 `/admin/quizzes`: 생성된 퀴즈 세트 목록(제목, 문항 수, 응시자 수, 평균 점수). 세트 생성/삭제/공개 토글 | P0 |
+| QUIZ-02 | 관리자 "AI로 문제 생성": 주제·난이도·문항 수를 지정하면 AI가 4지선다 문항을 생성(문제·보기 4개·정답·해설 포함). 생성 즉시 미리보기로 검토 후 저장 | P0 |
+| QUIZ-03 | AI 호출 레이어: Anthropic Claude 사용(기본 `claude-sonnet-4-6`). Tool use로 구조화된 JSON 출력 강제. 매뉴얼 본문은 prompt cache로 재사용. `ANTHROPIC_API_KEY` 미설정 시 룰 기반 샘플 문항 생성기로 폴백(데모 환경 안정성) | P0 |
+| QUIZ-04 | 교육자 `/onboarding/quizzes`: 공개된 퀴즈 세트 목록 + 내 최고 점수. 응시 가능 횟수 제한은 없음(재응시로 학습 유도) | P0 |
+| QUIZ-05 | 교육자 `/onboarding/quizzes/<id>/take`: 한 화면에 전체 문항 표시, 라디오 버튼 선택, 제출 시 서버 채점 | P0 |
+| QUIZ-06 | 채점 결과 화면: 총점·맞힌 수·문항별 정오/해설 노출. 재응시 가능 | P0 |
+| QUIZ-07 | 온보딩 홈에 "매뉴얼 이해도 퀴즈 풀어보기" CTA 카드 추가. 사이드바 "온보딩" 섹션에 메뉴 추가 | P0 |
+
+**데이터 모델**: `quiz_sets`(제목·주제·난이도·생성자·is_published·created_at) · `quiz_questions`(set_id·question·choices JSON·correct_index·explanation) · `quiz_attempts`(set_id·user_id·score·total·started_at·submitted_at) · `quiz_answers`(attempt_id·question_id·chosen_index·is_correct).
+
+### 3.12 계약서 작성 (CONTRACT)
+`ONB-04`의 핵심 실습 콘텐츠이자 문서 양식(DOC)의 한 유형으로 등록된다.
+
+| 문서 | 주요 입력 항목 | 결재 매트릭스 |
+|---|---|---|
+| **근로계약서** (`EMPLOYMENT`) | 근로자 인적사항, 계약 형태, 근무조건, 연봉, 조항 선택 | 본부장 결재 + 인사팀(HR) 합의 |
+| **비밀유지계약서 NDA** (`NDA`) | 상대방 정보, 비밀정보 범위, 유효기간, 조항 선택 | 팀장 전결 + 총무팀(GA, 법무 역할) 합의 |
+| **용역/도급계약서** (`SERVICE`) | 수급인 정보, 용역범위, 기간, 금액, 지급조건, 조항 선택 | 1,000만원 미만 팀장 / 5,000만원 미만 본부장 / 이상 대표, 모두 총무팀 합의 |
+
+| ID | 요구사항 | 우선순위 |
+|---|---|---|
+| CONTRACT-01 | 신규 필드 타입 `clauses`: 필수/선택/독소 뱃지가 붙은 체크박스 리스트. 선택된 조항은 문서 본문/인쇄 시 "제N조"로 자동 번호 매김 | P0 |
+| CONTRACT-02 | 계약서 전용 검증 VAL-20~26: 필수조항 누락(ERROR), 독소조항 포함(WARNING), 최저임금 미달(ERROR), 수습기간 3개월 초과(WARNING), NDA 유효기간 60개월 초과(WARNING), 계약기간 역순(ERROR), 계약직 종료일 누락(ERROR) | P0 |
+| CONTRACT-03 | 채점 기준 확장: `required_clauses`(필수조항 모두 포함), `no_toxic_clauses`(독소조항 미포함) | P0 |
+| CONTRACT-04 | 인쇄/상세 뷰 하단에 갑/을 당사자 블록과 직인·서명란 표시 | P0 |
 
 ### 3.10 관리자 대시보드 (ADM)
 | ID | 요구사항 | 우선순위 |
@@ -410,20 +462,22 @@ account_codes (계정과목)
 [공통 헤더] 로고 | 검색 | 🔔알림(배지) | 사용자명(소속/직급) | 로그아웃
 [좌측 메뉴 - 교육자]                  [좌측 메뉴 - 관리자]
  ├ 홈(대시보드)                         ├ 관리자 대시보드
- ├ 새 문서 작성                         ├ [조회·통계]
- ├ 내 할 일                             │   ├ 전체 문서함
- ├ [문서함]                             │   ├ 검토 대기함(N)
- │   ├ 결재 대기(N) / 진행 / 기안        │   ├ 결재 이력 · 통계
- │   └ 완료 / 반려 / 참조 / 임시보관     │   ├ 시나리오 · 실습결과
- ├ [실습]                               │   └ 사이클 관리
- │   ├ 실습 시나리오                     ├ [설정]
- │   └ 내 실습 결과                      │   ├ 조직도 관리 / 직급·직책 / 결재 권한
- ├ [조직]                               │   ├ 문서 양식 / 계정과목 / 검증 규칙
- │   └ 조직도                           │   └ 계정 관리 / 실습 데이터 초기화
- └ [알림]                               ├ [조직]
-     └ 알림                             │   └ 조직도
-                                        └ [알림]
-                                            └ 알림
+ ├ [온보딩]                             ├ [조회·통계]
+ │   ├ 온보딩 홈 (매뉴얼+인수인계 탭)   │   ├ 전체 문서함
+ │   ├ 계약서 시뮬레이션                │   ├ 검토 대기함(N)
+ │   └ 매뉴얼 이해도 퀴즈               │   ├ 결재 이력 · 통계
+ ├ 새 문서 작성                         │   ├ 시나리오 · 실습결과
+ ├ 내 할 일                             │   ├ 사이클 관리
+ ├ [문서함]                             │   └ 매뉴얼 퀴즈 (AI 생성)
+ │   ├ 결재 대기(N) / 진행 / 기안       ├ [설정]
+ │   └ 완료 / 반려 / 참조 / 임시보관    │   ├ 조직도 관리 / 직급·직책 / 결재 권한
+ ├ [실습]                               │   ├ 문서 양식 / 계정과목 / 검증 규칙
+ │   ├ 실습 시나리오                    │   └ 계정 관리 / 실습 데이터 초기화
+ │   └ 내 실습 결과                     ├ [조직]
+ ├ [조직]                               │   └ 조직도
+ │   └ 조직도                           └ [알림]
+ └ [알림]                                   └ 알림
+     └ 알림
 ```
 
 주요 화면: 로그인, 교육자 홈(대기 문서·알림·진행중 시나리오), 문서 작성(양식+결재선 지정 모달), 문서 상세(본문·결재란·타임라인·승인/반려 버튼), 문서함 목록, 조직도, 시나리오 목록/결과, 관리자 대시보드 및 각 관리 화면.
@@ -495,6 +549,10 @@ account_codes (계정과목)
 
 | 날짜 | 관련 ID | 변경 요약 | 영향 파일 |
 |---|---|---|---|
+| 2026-12-10 | QUIZ-01 ~ QUIZ-07 | **매뉴얼 이해도 퀴즈 도입**: 관리자가 Claude API로 4지선다 문항 자동 생성 → 교육자가 온보딩 페이지에서 응시 → 자동 채점. API 키 미설정 시 룰 기반 샘플 폴백 | `app/models.py` (QuizSet/Question/Attempt/Answer), `app/services/ai_quiz_service.py` (신규), `app/blueprints/admin.py`·`onboarding.py`, `app/templates/admin/quizzes*.html` (신규 3), `app/templates/onboarding/quiz*.html` (신규 3), `app/templates/base.html`, `app/templates/onboarding/index.html`, `requirements.txt`, `.env.example` |
+| 2026-12-10 | ORG-07, ONB-02 등 | 가상 회사명 "샌드박스(주)" → "**이트너스(주)**"로 전면 변경(회사명 참조만 변경, "실습 샌드박스"라는 개념어는 유지) | `seeds/seed_data.py`, `app/templates/{onboarding/index,documents/_body,documents/print,main/org}.html`, DB `companies` 레코드 UPDATE |
+| 2026-12-10 | ONB-01 ~ ONB-06 | **신규 섹션 ONB(온보딩) 도입**: `/onboarding` 허브 + 회사 매뉴얼 + 인수인계서 + 시뮬레이션 묶음. 교육자 좌측 사이드바 최상단에 추가. 로직 중복 없이 기존 `/documents/new?form=`·`/scenarios/*`로 진입 | `app/blueprints/onboarding.py` (신규), `app/__init__.py`, `app/templates/onboarding/*` (신규 4개), `app/templates/base.html` |
+| 2026-12-10 | CONTRACT-01 ~ CONTRACT-04 | **계약서 양식 3종(근로/NDA/용역) 추가**: `clauses` 필드 타입 신설(필수/선택/독소 뱃지), 전용 검증 VAL-20~26, 채점 기준 `required_clauses`·`no_toxic_clauses`, 상세/인쇄 하단 갑/을 서명란 | `seeds/seed_data.py` (FORMS/AUTHORITIES/VALIDATION_RULES/SCENARIOS), `app/services/doc_service.py` (parse_form_data), `app/services/validation_service.py` (`_validate_contract`), `app/services/scoring_service.py`, `app/templates/documents/editor.html`·`_body.html`, `app/static/css/app.css`, `app/static/js/editor.js` |
 | 2026-12-09 | HIST-03 | "교육자별 통계" 표에서 관리자 행 제외(통계 집계 대상을 TRAINEE로 한정). 헤더 "사용자별 통계" → "교육자별 통계", "구분" 열 삭제 | `app/blueprints/admin.py` (histories), `app/templates/admin/histories.html` |
 | 2026-12-09 | ADM-03 | 교육자별 진척도 테이블에 `table-hover` + 행 전체 `onclick`으로 결재 이력 이동. 꼬리의 "이력" 링크 열 제거 | `app/templates/admin/dashboard.html` |
 | 2026-12-09 | ADM-02 | 오류 TOP 10에 실수자(교육자 ×횟수, 상위 3명 + "외 N명") 및 더미 평균 작업시간(rule_code에서 결정적 산출) 표시 | `app/blueprints/admin.py` (dashboard), `app/templates/admin/dashboard.html` |

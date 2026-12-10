@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}AI 퀴즈 생성{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-0"><i class="bi bi-magic text-primary"></i> AI로 퀴즈 생성</div>
+    <p class="text-muted small mb-0">주제·난이도·문항 수를 지정하면 Claude가 매뉴얼에 근거한 4지선다 문항을 생성합니다.</p>
+  </div>
+  <a href="{{ url_for('admin.quizzes') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 목록</a>
+</div>
+
+{% set f = form or {} %}
+
+<!-- ① 생성 요청 폼 -->
+<form method="post" action="{{ url_for('admin.quiz_new') }}" class="card mb-3">
+  <div class="card-header fw-semibold">① 생성 조건</div>
+  <div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">퀴즈 제목</label>
+        <input type="text" class="form-control" name="title" value="{{ f.title or '매뉴얼 이해도 평가' }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">주제 (선택)</label>
+        <input type="text" class="form-control" name="topic" value="{{ f.topic or '' }}"
+               placeholder="예: 결재권한 / 계정과목 / 계약서">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">문항 수</label>
+        <input type="number" class="form-control" name="count" value="{{ f.count or 5 }}" min="1" max="20">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">난이도</label>
+        <select class="form-select" name="difficulty">
+          {% for d in ['초급', '중급', '고급'] %}
+            <option value="{{ d }}" {% if f.difficulty == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-end">
+    <button type="submit" name="action" value="generate" class="btn btn-primary">
+      <i class="bi bi-cpu"></i> AI로 생성하기
+    </button>
+  </div>
+</form>
+
+<!-- ② 미리보기 (AI 응답 후) -->
+{% if preview %}
+<form method="post" action="{{ url_for('admin.quiz_new') }}" class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">
+      ② 미리보기 ({{ preview.questions|length }}문항)
+      {% if preview.source == 'AI' %}
+        <span class="badge text-bg-primary ms-1">AI · {{ preview.model }}</span>
+      {% else %}
+        <span class="badge text-bg-secondary ms-1" title="ANTHROPIC_API_KEY 미설정으로 샘플 사용">폴백(샘플)</span>
+      {% endif %}
+    </span>
+    <span class="small text-muted">정답·해설을 검토한 뒤 저장하세요.</span>
+  </div>
+  <div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="title" value="{{ f.title }}">
+    <input type="hidden" name="topic" value="{{ f.topic }}">
+    <input type="hidden" name="difficulty" value="{{ f.difficulty }}">
+    <input type="hidden" name="count" value="{{ f.count }}">
+    <input type="hidden" name="source" value="{{ preview.source }}">
+    <input type="hidden" name="model" value="{{ preview.model }}">
+    <input type="hidden" name="generated_json" value='{{ {"questions": preview.questions}|tojson }}'>
+
+    {% for q in preview.questions %}
+      <div class="border rounded p-3 mb-3">
+        <div class="small text-muted mb-1">Q{{ loop.index }}</div>
+        <div class="fw-semibold mb-2">{{ q.question }}</div>
+        <ol type="①" class="mb-2">
+          {% for c in q.choices %}
+            <li class="{% if loop.index0 == q.correct_index %}text-success fw-semibold{% endif %}">
+              {{ c }}
+              {% if loop.index0 == q.correct_index %}<i class="bi bi-check-circle-fill"></i> 정답{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+        <div class="small text-muted bg-light border rounded p-2 mt-1">
+          <i class="bi bi-lightbulb"></i> <strong>해설:</strong> {{ q.explanation }}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="card-footer d-flex justify-content-end gap-2">
+    <button type="submit" name="action" value="generate" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-repeat"></i> 다시 생성
+    </button>
+    <button type="submit" name="action" value="save" class="btn btn-success">
+      <i class="bi bi-save"></i> 이대로 저장
+    </button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

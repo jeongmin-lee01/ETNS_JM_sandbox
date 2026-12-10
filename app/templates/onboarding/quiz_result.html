@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}채점 결과 - {{ qset.title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-0">채점 결과</div>
+    <p class="text-muted small mb-0">{{ qset.title }} · {{ attempt.submitted_at|dt }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('onboarding.quiz_take', qid=qset.id) }}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-arrow-repeat"></i> 다시 풀기
+    </a>
+    <a href="{{ url_for('onboarding.quizzes') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-list"></i> 퀴즈 목록</a>
+  </div>
+</div>
+
+<!-- 총점 카드 -->
+<div class="card mb-3">
+  <div class="card-body text-center py-4">
+    {% set pct = attempt.score or 0 %}
+    {% set grade_cls = 'success' if pct >= 80 else ('warning' if pct >= 60 else 'danger') %}
+    {% set grade_msg = '우수! 매뉴얼 숙지도가 매우 좋습니다.' if pct >= 80
+                       else ('양호. 몇 가지 포인트만 복습하세요.' if pct >= 60
+                             else '매뉴얼을 다시 한 번 정독하시는 걸 권장드립니다.') %}
+    <div class="text-muted small mb-1">총점</div>
+    <div class="display-4 fw-bold text-{{ grade_cls }}">{{ attempt.score }}점</div>
+    <div class="text-muted">{{ attempt.correct_count }} / {{ attempt.total_count }} 정답</div>
+    <div class="mt-2 small text-{{ grade_cls }}">{{ grade_msg }}</div>
+    {% if pct < 100 %}
+      <a href="{{ url_for('onboarding.index') }}" class="btn btn-sm btn-outline-secondary mt-3">
+        <i class="bi bi-book-half"></i> 회사 매뉴얼 복습
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 문항별 결과 -->
+<div class="card">
+  <div class="card-header fw-semibold">문항별 정오 & 해설</div>
+  <div class="card-body">
+    {% for q in qset.questions %}
+      {% set ans = answer_map.get(q.id) %}
+      <div class="border rounded p-3 mb-2 {% if ans and ans.is_correct %}border-success-subtle bg-success-subtle{% else %}border-danger-subtle{% endif %}">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="badge text-bg-light text-muted border">Q{{ loop.index }}</span>
+          {% if ans and ans.is_correct %}
+            <span class="badge text-bg-success"><i class="bi bi-check-circle-fill"></i> 정답</span>
+          {% else %}
+            <span class="badge text-bg-danger"><i class="bi bi-x-circle-fill"></i> 오답</span>
+          {% endif %}
+        </div>
+        <div class="fw-semibold mb-2">{{ q.question }}</div>
+        <ol type="①" class="mb-2">
+          {% for c in q.choices %}
+            {% set is_correct = loop.index0 == q.correct_index %}
+            {% set is_chosen = ans and ans.chosen_index == loop.index0 %}
+            <li class="{% if is_correct %}text-success fw-semibold{% elif is_chosen %}text-danger{% endif %}">
+              {{ c }}
+              {% if is_correct %}<i class="bi bi-check-circle-fill"></i> 정답{% endif %}
+              {% if is_chosen and not is_correct %}<i class="bi bi-x-circle-fill"></i> 내 선택{% endif %}
+              {% if is_chosen and is_correct %}<span class="small text-muted">(내 선택)</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+        {% if q.explanation %}
+          <div class="small text-muted bg-white border rounded p-2 mt-1">
+            <i class="bi bi-lightbulb"></i> <strong>해설:</strong> {{ q.explanation }}
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

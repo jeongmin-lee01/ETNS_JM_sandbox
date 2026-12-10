@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ qset.title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-0">{{ qset.title }}
+      {% if qset.is_published %}<span class="badge text-bg-success ms-1">공개</span>
+      {% else %}<span class="badge text-bg-light text-muted border ms-1">비공개</span>{% endif %}
+    </div>
+    <p class="text-muted small mb-0">
+      주제: {{ qset.topic or '전반' }} · 난이도: {{ qset.difficulty }} · 소스:
+      {% if qset.source == 'AI' %}AI ({{ qset.model }}){% else %}폴백(샘플){% endif %}
+      · 생성일: {{ qset.created_at|dt }} ({{ qset.creator.display_name if qset.creator else '-' }})
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{{ url_for('admin.quiz_toggle', qid=qset.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-{{ 'eye-slash' if qset.is_published else 'eye' }}"></i>
+        {{ '비공개 전환' if qset.is_published else '공개 전환' }}
+      </button>
+    </form>
+    <form method="post" action="{{ url_for('admin.quiz_delete', qid=qset.id) }}" class="d-inline"
+          onsubmit="return confirm('정말 삭제할까요? 응시 기록도 함께 삭제됩니다.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> 삭제</button>
+    </form>
+    <a href="{{ url_for('admin.quizzes') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 목록</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body">
+    <div class="text-muted small">문항 수</div><div class="num">{{ qset.question_count }}</div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body">
+    <div class="text-muted small">응시자 수</div><div class="num">{{ attempts|length }}</div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body">
+    <div class="text-muted small">평균 점수</div>
+    <div class="num">{{ qset.avg_score if qset.avg_score is not none else '-' }}<small class="fs-6 text-muted">{% if qset.avg_score is not none %}점{% endif %}</small></div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body">
+    <div class="text-muted small">교육자 응시 링크</div>
+    <a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('onboarding.quiz_take', qid=qset.id) }}">
+      <i class="bi bi-play-fill"></i> 미리 풀어보기
+    </a>
+  </div></div></div>
+</div>
+
+<!-- 문항 -->
+<div class="card mb-3">
+  <div class="card-header fw-semibold">문항 목록</div>
+  <div class="card-body">
+    {% for q in qset.questions %}
+      <div class="border rounded p-3 mb-2">
+        <div class="small text-muted mb-1">Q{{ loop.index }}</div>
+        <div class="fw-semibold mb-2">{{ q.question }}</div>
+        <ol type="①" class="mb-2">
+          {% for c in q.choices %}
+            <li class="{% if loop.index0 == q.correct_index %}text-success fw-semibold{% endif %}">
+              {{ c }}{% if loop.index0 == q.correct_index %} <i class="bi bi-check-circle-fill"></i>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+        {% if q.explanation %}
+          <div class="small text-muted bg-light border rounded p-2 mt-1">
+            <i class="bi bi-lightbulb"></i> {{ q.explanation }}
+          </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="text-center text-muted py-3">문항이 없습니다.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 응시 이력 -->
+<div class="card">
+  <div class="card-header fw-semibold">응시 이력 ({{ attempts|length }}건)</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>응시자</th><th class="text-end">점수</th><th class="text-end">정답</th><th>완료 시각</th></tr></thead>
+      <tbody>
+      {% for a in attempts %}
+        <tr>
+          <td>{{ a.user.display_name }} <span class="small text-muted">{{ a.user.username }}</span></td>
+          <td class="text-end fw-semibold">{{ a.score }}점</td>
+          <td class="text-end">{{ a.correct_count }}/{{ a.total_count }}</td>
+          <td class="small text-muted">{{ a.submitted_at|dt }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-3">아직 응시한 교육자가 없습니다.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

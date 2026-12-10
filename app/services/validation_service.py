@@ -13,6 +13,13 @@ from .doc_service import account_map, parse_int
 
 QUALIFIED_EVIDENCE = {"세금계산서", "카드영수증", "현금영수증"}
 SMALL_EXPENSE_LIMIT = 30_000
+# 2026년 최저임금 기준 연봉 하한 (월 2,096,270원 × 12)
+MIN_ANNUAL_SALARY = 25_155_240
+# NDA 유효기간 권장 상한 (개월)
+NDA_MAX_TERM_MONTHS = 60
+# 수습기간 권장 상한 (개월)
+PROBATION_MAX_MONTHS = 3
+CONTRACT_FORMS = {"EMPLOYMENT", "NDA", "SERVICE"}
 
 
 def _rules():
@@ -135,6 +142,10 @@ def validate(form_template, title, data, line_specs, drafter, attachment_count, 
     if form_template.requires_attachment and attachment_count == 0:
         add("VAL-12", "attachments", "증빙 첨부파일을 1개 이상 첨부하세요.")
 
+    # ---- CONTRACT-01: 계약서 전용 검증 (VAL-20 ~ VAL-26) ------------------
+    if form_template.code in CONTRACT_FORMS:
+        _validate_contract(form_template, data, add)
+
     # 결재선 검증
     approvals = [(e, t) for e, t in line_specs if t == ApprovalLine.APPROVAL]
     agreements = [(e, t) for e, t in line_specs if t == ApprovalLine.AGREEMENT]
@@ -169,6 +180,59 @@ def validate(form_template, title, data, line_specs, drafter, attachment_count, 
         add("VAL-05", "approval_line")
 
     return issues
+
+
+def _validate_contract(form_template, data, add):
+    """계약서(근로/NDA/용역) 전용 검증. add(code, field, message)."""
+    schema = form_template.schema
+    # 조항 필드 찾기
+    clause_field = next((f for f in schema.get("fields", []) if f["type"] == "clauses"), None)
+    if clause_field:
+        selected = set(data.get(clause_field["name"]) or [])
+        options = clause_field.get("options", [])
+        # VAL-20: 필수 조항 누락
+        missing = [o for o in options if o.get("kind") == "required" and o["code"] not in selected]
+        if missing:
+            add("VAL-20", clause_field["name"],
+                "필수 조항 누락: " + ", ".join(o["label"] for o in missing))
+        # VAL-21: 독소 조항 포함
+        toxic_sel = [o for o in options if o.get("kind") == "toxic" and o["code"] in selected]
+        for o in toxic_sel:
+            add("VAL-21", clause_field["name"],
+                f"독소 조항 포함: {o['label']} — {o.get('warn', '검토 필요')}")
+
+    # 근로계약서 전용
+    if form_template.code == "EMPLOYMENT":
+        salary = parse_int(data.get("annual_salary")) or 0
+        if 0 < salary < MIN_ANNUAL_SALARY:
+            add("VAL-22", "annual_salary",
+                f"연봉 {salary:,}원이 최저임금 기준 연봉({MIN_ANNUAL_SALARY:,}원) 미만입니다.")
+        prob = parse_int(data.get("probation_months")) or 0
+        if prob > PROBATION_MAX_MONTHS:
+            add("VAL-23", "probation_months",
+                f"수습기간 {prob}개월은 권장 상한({PROBATION_MAX_MONTHS}개월)을 초과합니다.")
+        # 계약 기간 역전·종료일 누락
+        ctype = data.get("contract_type") or ""
+        start = _parse_date(data.get("start_date"))
+        end = _parse_date(data.get("end_date"))
+        if "정함 있음" in ctype and not end:
+            add("VAL-26", "end_date", "계약직은 계약종료일을 반드시 입력하세요.")
+        if start and end and end < start:
+            add("VAL-25", "end_date", f"종료일({end})이 시작일({start})보다 앞섭니다.")
+
+    # NDA 전용
+    if form_template.code == "NDA":
+        term = parse_int(data.get("term_months")) or 0
+        if term > NDA_MAX_TERM_MONTHS:
+            add("VAL-24", "term_months",
+                f"비밀유지 유효기간 {term}개월은 권장 상한({NDA_MAX_TERM_MONTHS}개월)을 초과합니다.")
+
+    # 용역계약 기간 역전
+    if form_template.code == "SERVICE":
+        start = _parse_date(data.get("period_start"))
+        end = _parse_date(data.get("period_end"))
+        if start and end and end < start:
+            add("VAL-25", "period_end", f"용역 종료일({end})이 시작일({start})보다 앞섭니다.")
 
 
 def validate_document(doc):

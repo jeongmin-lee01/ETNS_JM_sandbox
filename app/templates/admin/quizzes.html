@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}매뉴얼 퀴즈 (AI){% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <div class="page-title mb-0">매뉴얼 이해도 퀴즈 <span class="badge text-bg-primary ms-1">AI 생성</span></div>
+    <p class="text-muted small mb-0">온보딩 매뉴얼을 잘 익혔는지 평가하는 4지선다 퀴즈를 AI로 생성·관리합니다.</p>
+  </div>
+  <a href="{{ url_for('admin.quiz_new') }}" class="btn btn-sm btn-primary"><i class="bi bi-magic"></i> AI로 퀴즈 생성</a>
+</div>
+
+{% if not api_configured %}
+<div class="alert alert-warning small">
+  <i class="bi bi-exclamation-triangle"></i> <strong>ANTHROPIC_API_KEY 미설정</strong> —
+  현재는 룰 기반 샘플 문항으로 폴백됩니다. 실제 AI 생성을 쓰려면 <code>.env</code>에
+  <code>ANTHROPIC_API_KEY=sk-ant-...</code>를 추가하고 서버를 재시작하세요.
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header fw-semibold">생성된 퀴즈 ({{ sets|length }}건)</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="width:28%">제목</th>
+          <th>주제</th>
+          <th>난이도</th>
+          <th class="text-end">문항</th>
+          <th class="text-end">응시</th>
+          <th class="text-end">평균</th>
+          <th>소스</th>
+          <th>상태</th>
+          <th>생성</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for s in sets %}
+        <tr>
+          <td><a href="{{ url_for('admin.quiz_detail', qid=s.id) }}">{{ s.title }}</a></td>
+          <td class="small text-muted">{{ s.topic or '전반' }}</td>
+          <td><span class="badge text-bg-{{ {'초급':'success','중급':'warning','고급':'danger'}.get(s.difficulty,'secondary') }}">{{ s.difficulty }}</span></td>
+          <td class="text-end">{{ s.question_count }}</td>
+          <td class="text-end">{{ s.attempt_count }}</td>
+          <td class="text-end">{{ s.avg_score if s.avg_score is not none else '-' }}</td>
+          <td class="small">
+            {% if s.source == 'AI' %}<span class="badge text-bg-primary">AI</span><br><span class="text-muted">{{ s.model }}</span>
+            {% else %}<span class="badge text-bg-secondary">폴백</span>{% endif %}
+          </td>
+          <td>{% if s.is_published %}<span class="badge text-bg-success">공개</span>{% else %}<span class="badge text-bg-light text-muted border">비공개</span>{% endif %}</td>
+          <td class="small text-muted">{{ s.created_at|dt('%m-%d %H:%M') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">
+          아직 생성된 퀴즈가 없습니다. <a href="{{ url_for('admin.quiz_new') }}">AI로 퀴즈 생성</a>부터 시작하세요.
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

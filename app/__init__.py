@@ -52,13 +52,14 @@ def create_app(config_class=Config):
     csrf.init_app(app)
 
     from . import models  # noqa: F401
-    from .blueprints import admin, auth, boxes, documents, main, scenarios
+    from .blueprints import admin, auth, boxes, documents, main, onboarding, scenarios
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(documents.bp)
     app.register_blueprint(boxes.bp)
     app.register_blueprint(scenarios.bp)
+    app.register_blueprint(onboarding.bp)
     app.register_blueprint(admin.bp)
 
     from .filters import register_filters

@@ -45,6 +45,10 @@ def parse_form_data(form_template, form):
             data[name] = rows
         elif ftype in ("number", "ref_document"):
             data[name] = parse_int(form.get(name))
+        elif ftype == "clauses":
+            # 체크박스 다중 선택 → 선택된 조항 코드 리스트
+            allowed = {opt["code"] for opt in field.get("options", [])}
+            data[name] = [v for v in form.getlist(name) if v in allowed]
         else:
             data[name] = (form.get(name) or "").strip()
     return data
